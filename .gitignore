@@ -22,3 +22,8 @@ dist-ssr
 *.sw?
 .env
 .config_json/
+
+# data science
+__pycache__/
+.pytest_cache/
+data-science/tests/.seed.sql

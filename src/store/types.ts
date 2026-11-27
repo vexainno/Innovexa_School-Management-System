@@ -586,6 +586,26 @@ export interface ClassRegister {
   recordedAt: string;
 }
 
+/** What a staff member did about a student flagged by a model (kept for review and audit). */
+export interface RiskReview {
+  id: string;
+  studentId: string;
+  modelId: string;
+  band: string;
+  action: 'conversation' | 'referred_counselor' | 'contacted_guardian' | 'no_action_needed';
+  note: string;
+  by: string;
+  byName: string;
+  byRole: string;
+  at: string;
+}
+
+export interface AnalyticsSettings {
+  /** The school's switch for predictive features (SRS 9.4). Descriptive analytics always stay on. */
+  predictive: boolean;
+  disabledModels: string[];
+}
+
 export interface Submission {
   id: string;
   taskId: string;
@@ -630,6 +650,8 @@ export interface SchoolState {
   submissions: Submission[];
   /** Attendance registers saved by teachers; days without a register use the school's historical record. */
   classRegisters?: ClassRegister[];
+  analytics?: AnalyticsSettings;
+  riskReviews?: RiskReview[];
   reportTemplateFile?: { name: string; size: number; uploadedAt: string; active: boolean };
   students: SchoolStudent[];
   staff: StaffMember[];

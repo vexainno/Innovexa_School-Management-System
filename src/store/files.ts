@@ -15,7 +15,8 @@ export function downloadBlob(blob: Blob, fileName: string) {
 const csvCell = (v: unknown) => {
   const s = v == null ? '' : String(v);
   // Neutralise spreadsheet formula injection and quote when needed
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  // (plain numbers such as -0.25 are data, not formulas, and are left untouched)
+  const safe = /^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(s) ? `'${s}` : s;
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 

@@ -1,0 +1,279 @@
+{
+  "id": "early_warning",
+  "code": "DS-10",
+  "name": "Early warning: risk of failing the period",
+  "question": "Will the student's period average end below the pass mark?",
+  "version": "2026.11.27",
+  "trained_at": "2026-11-27T23:24:03+00:00",
+  "data_source": "Simulated history (8445 student-years, 4 schools, 2021-2025)",
+  "algorithm": "Standardised logistic regression (L2, C=1.0)",
+  "label": "failed_period",
+  "audience": [
+    "principal",
+    "vice_principal",
+    "academic_officer",
+    "counselor",
+    "dean",
+    "teacher"
+  ],
+  "shown_as": "Risk band + top 3 reasons, refreshed weekly",
+  "training": {
+    "years": [
+      2021,
+      2022,
+      2023
+    ],
+    "n": 5054,
+    "positives": 1377
+  },
+  "threshold_year": 2024,
+  "test_year": 2025,
+  "intercept": -2.204227063022002,
+  "features": [
+    {
+      "key": "att_rate_20",
+      "label": "Attendance (last 20 school days)",
+      "description": "Share of the last 20 school days the student was present or late (0-1).",
+      "mean": 0.8881453494327097,
+      "std": 0.08996966269467296,
+      "coef": -0.5381777622026683,
+      "fill": 0.8881453494327097
+    },
+    {
+      "key": "att_trend",
+      "label": "Attendance trend",
+      "description": "Attendance rate over the last 10 school days minus the 10 days before (negative = getting worse).",
+      "mean": -0.027915791747216385,
+      "std": 0.08129745065810307,
+      "coef": -0.7606136633216098,
+      "fill": -0.027915791747216385
+    },
+    {
+      "key": "avg_so_far",
+      "label": "Current average",
+      "description": "Average of the marks recorded so far this period across the student's subjects (0-100).",
+      "mean": 78.87204436362002,
+      "std": 11.765519697156893,
+      "coef": -2.33018704132986,
+      "fill": 78.87204436362002
+    },
+    {
+      "key": "missing_work_rate",
+      "label": "Missing assignments and quizzes",
+      "description": "Share of published assignments and online assessments not submitted by their deadline (0-1).",
+      "mean": 0.14158472231222596,
+      "std": 0.10528512688776785,
+      "coef": 0.1252297035347858,
+      "fill": 0.14158472231222596
+    },
+    {
+      "key": "prev_avg",
+      "label": "Previous period average",
+      "description": "The student's overall average in the previous marking period (0-100). Missing -> school mean.",
+      "mean": 80.4857160685251,
+      "std": 8.667830929461187,
+      "coef": -0.7479446402676692,
+      "fill": 80.4857160685251
+    },
+    {
+      "key": "serious_incident",
+      "label": "Serious incident this term",
+      "description": "1 if any incident this period was graded serious, else 0.",
+      "mean": 0.03581321725366047,
+      "std": 0.18582419305247252,
+      "coef": 0.15513335116938792,
+      "fill": 0.03581321725366047
+    }
+  ],
+  "excluded_features": [
+    {
+      "key": "incidents_term",
+      "label": "Discipline incidents this term",
+      "reason": "Its fitted effect pointed against common sense because it overlaps with stronger features; removed so explanations stay truthful."
+    },
+    {
+      "key": "subjects_below_pass",
+      "label": "Subjects below the pass mark",
+      "reason": "Its fitted effect pointed against common sense because it overlaps with stronger features; removed so explanations stay truthful."
+    },
+    {
+      "key": "late_rate_20",
+      "label": "Lateness (last 20 school days)",
+      "reason": "Its fitted effect pointed against common sense because it overlaps with stronger features; removed so explanations stay truthful."
+    },
+    {
+      "key": "fee_arrears",
+      "label": "Overdue fees",
+      "reason": "Its fitted effect pointed against common sense because it overlaps with stronger features; removed so explanations stay truthful."
+    }
+  ],
+  "bands": {
+    "high": 0.8088,
+    "watch": 0.3655
+  },
+  "metrics": {
+    "auc": 0.946,
+    "average_precision": 0.881,
+    "brier": 0.0788,
+    "caseload_share": 0.15,
+    "flagged_k": 261,
+    "recall_at_k": 0.548,
+    "precision_at_k": 0.946,
+    "baseline": {
+      "rule": "Lowest current average first (the at-risk rule)",
+      "recall_at_k": 0.519,
+      "precision_at_k": 0.897,
+      "auc": 0.92
+    },
+    "gbm_auc": 0.94,
+    "bands_on_test": {
+      "high": {
+        "recall": 0.517,
+        "false_positive_rate": 0.009,
+        "precision": 0.951,
+        "n": 1741,
+        "positives": 451
+      },
+      "watch_or_high": {
+        "recall": 0.816,
+        "false_positive_rate": 0.102,
+        "precision": 0.737,
+        "n": 1741,
+        "positives": 451
+      }
+    },
+    "prevalence_test": 0.259,
+    "calibration": [
+      {
+        "from": 0.0,
+        "to": 0.1,
+        "predicted": 0.021,
+        "observed": 0.02,
+        "n": 930
+      },
+      {
+        "from": 0.1,
+        "to": 0.2,
+        "predicted": 0.145,
+        "observed": 0.132,
+        "n": 151
+      },
+      {
+        "from": 0.2,
+        "to": 0.3,
+        "predicted": 0.247,
+        "observed": 0.298,
+        "n": 114
+      },
+      {
+        "from": 0.3,
+        "to": 0.4,
+        "predicted": 0.348,
+        "observed": 0.261,
+        "n": 69
+      },
+      {
+        "from": 0.4,
+        "to": 0.5,
+        "predicted": 0.448,
+        "observed": 0.364,
+        "n": 77
+      },
+      {
+        "from": 0.5,
+        "to": 0.6,
+        "predicted": 0.55,
+        "observed": 0.639,
+        "n": 61
+      },
+      {
+        "from": 0.6,
+        "to": 0.7,
+        "predicted": 0.653,
+        "observed": 0.578,
+        "n": 45
+      },
+      {
+        "from": 0.7,
+        "to": 0.8,
+        "predicted": 0.75,
+        "observed": 0.674,
+        "n": 43
+      },
+      {
+        "from": 0.8,
+        "to": 0.9,
+        "predicted": 0.846,
+        "observed": 0.86,
+        "n": 57
+      },
+      {
+        "from": 0.9,
+        "to": 1.0,
+        "predicted": 0.969,
+        "observed": 0.974,
+        "n": 194
+      }
+    ]
+  },
+  "beats_baseline": true,
+  "fairness": [
+    {
+      "attribute": "gender",
+      "evaluated_on_years": [
+        2024,
+        2025
+      ],
+      "groups": {
+        "Female": {
+          "recall": 0.782,
+          "false_positive_rate": 0.102,
+          "precision": 0.732,
+          "n": 1663,
+          "positives": 436
+        },
+        "Male": {
+          "recall": 0.833,
+          "false_positive_rate": 0.093,
+          "precision": 0.771,
+          "n": 1728,
+          "positives": 474
+        }
+      },
+      "recall_gap": 0.051,
+      "fpr_gap": 0.009,
+      "recall_gap_z": 1.96,
+      "fpr_gap_z": 0.72,
+      "needs_review": false
+    },
+    {
+      "attribute": "grade band",
+      "evaluated_on_years": [
+        2024,
+        2025
+      ],
+      "groups": {
+        "Grades 7-9": {
+          "recall": 0.827,
+          "false_positive_rate": 0.103,
+          "precision": 0.715,
+          "n": 1749,
+          "positives": 415
+        },
+        "Grades 10-12": {
+          "recall": 0.794,
+          "false_positive_rate": 0.092,
+          "precision": 0.789,
+          "n": 1642,
+          "positives": 495
+        }
+      },
+      "recall_gap": 0.033,
+      "fpr_gap": 0.011,
+      "recall_gap_z": 1.25,
+      "fpr_gap_z": 0.94,
+      "needs_review": false
+    }
+  ],
+  "approved_for_use": true
+}

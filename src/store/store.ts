@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Role, User } from '@/types';
 import { buildFreshSchool, buildSeed, feeTotal, roomFor, SEED_VERSION, teacherTotal, todayISO } from './seed';
 import type {
-  ClassRegister, Payment, Question, Submission, Task,
+  AnalyticsSettings, ClassRegister, Payment, RiskReview, Question, Submission, Task,
   Account, DayBlock, MobileMoneyWallet, WeekDay,
   Announcement, AppNotification, Audience, BatchStatus, Book, Expense, Gradebook, GradingConfig, Incident,
   MarkRow, ReportTemplate, SchoolState, SchoolStudent, StaffAttendance, Substitution,
@@ -604,6 +604,24 @@ export const actions = {
   },
   submitFinancialReport(title: string, by: string) {
     update((d) => notify(d, { title: `Financial report submitted — ${title}`, body: `${by} submitted the report for your review.`, link: 'financial-overview', toRoles: ['principal'] }));
+  },
+
+  /* Analytics */
+  setAnalyticsSettings(patch: Partial<AnalyticsSettings>, byName: string) {
+    update((d) => {
+      d.analytics = { predictive: true, disabledModels: [], ...d.analytics, ...patch };
+      notify(d, { title: 'Insights settings changed', body: `${byName} ${d.analytics.predictive ? 'updated' : 'switched off'} predictive insights.`, link: 'insights', toRoles: ['principal', 'academic_officer'] });
+    });
+  },
+  logRiskReview(r: Omit<RiskReview, 'id' | 'at'>) {
+    update((d) => {
+      d.riskReviews ??= [];
+      d.riskReviews.unshift({ ...r, id: uid('rr'), at: now() });
+      if (r.action === 'referred_counselor') {
+        const st = d.students.find((x) => x.id === r.studentId);
+        notify(d, { title: `Referral — ${st?.name ?? 'student'}`, body: `${r.byName} referred ${st?.name ?? 'a student'} after an early-warning flag${r.note ? `: ${r.note}` : '.'}`, link: 'insights', toRoles: ['counselor'] });
+      }
+    });
   },
 
   /* Class attendance */

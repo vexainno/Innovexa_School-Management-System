@@ -1,0 +1,244 @@
+{
+  "id": "fee_default",
+  "code": "DS-12",
+  "name": "Fee default risk",
+  "question": "Will more than 10% of the year's fee still be unpaid at year end?",
+  "version": "2026.11.27",
+  "trained_at": "2026-11-27T23:24:03+00:00",
+  "data_source": "Simulated history (8445 student-years, 4 schools, 2021-2025)",
+  "algorithm": "Standardised logistic regression (L2, C=1.0)",
+  "label": "fee_default",
+  "audience": [
+    "finance",
+    "principal"
+  ],
+  "shown_as": "Order in which Finance sends reminders; never shown to teachers",
+  "training": {
+    "years": [
+      2021,
+      2022,
+      2023
+    ],
+    "n": 5054,
+    "positives": 1140
+  },
+  "threshold_year": 2024,
+  "test_year": 2025,
+  "intercept": -1.7701851340140742,
+  "features": [
+    {
+      "key": "paid_vs_due",
+      "label": "Fees paid against what is due",
+      "description": "Amount paid so far divided by the amount due by today under the instalment plan (capped at 1.5).",
+      "mean": 1.0311219209970686,
+      "std": 0.3389794783547349,
+      "coef": -0.848173332851023,
+      "fill": 1.0311219209970686
+    },
+    {
+      "key": "instalments_missed",
+      "label": "Instalments missed",
+      "description": "Number of instalment deadlines that passed without the cumulative amount being paid.",
+      "mean": 0.5797388207360507,
+      "std": 0.6864286277753537,
+      "coef": 0.266570577507555,
+      "fill": 0.5797388207360507
+    },
+    {
+      "key": "days_since_payment",
+      "label": "Months since last payment",
+      "description": "Days since the last payment divided by 30 (0 if none due yet).",
+      "mean": 0.9302451106484886,
+      "std": 0.7532715695694263,
+      "coef": 0.5069591851676799,
+      "fill": 0.9302451106484886
+    },
+    {
+      "key": "has_concession",
+      "label": "Has a scholarship or discount",
+      "description": "1 if the student holds a scholarship, discount or waiver this year.",
+      "mean": 0.12366442421844084,
+      "std": 0.3291983207751254,
+      "coef": -0.2104871705098518,
+      "fill": 0.12366442421844084
+    },
+    {
+      "key": "att_rate_20",
+      "label": "Attendance (last 20 school days)",
+      "description": "Share of the last 20 school days the student was present or late (0-1).",
+      "mean": 0.8881453494327097,
+      "std": 0.08996966269467296,
+      "coef": -0.051934101242521374,
+      "fill": 0.8881453494327097
+    }
+  ],
+  "excluded_features": [
+    {
+      "key": "fee_arrears",
+      "label": "Overdue fees",
+      "reason": "Its fitted effect pointed against common sense because it overlaps with stronger features; removed so explanations stay truthful."
+    }
+  ],
+  "bands": {
+    "high": 0.4673,
+    "watch": 0.2492
+  },
+  "metrics": {
+    "auc": 0.86,
+    "average_precision": 0.666,
+    "brier": 0.1178,
+    "caseload_share": 0.15,
+    "flagged_k": 261,
+    "recall_at_k": 0.461,
+    "precision_at_k": 0.701,
+    "baseline": {
+      "rule": "Most instalments missed first, then least paid",
+      "recall_at_k": 0.446,
+      "precision_at_k": 0.678,
+      "auc": 0.846
+    },
+    "gbm_auc": 0.849,
+    "bands_on_test": {
+      "high": {
+        "recall": 0.499,
+        "false_positive_rate": 0.072,
+        "precision": 0.671,
+        "n": 1741,
+        "positives": 397
+      },
+      "watch_or_high": {
+        "recall": 0.788,
+        "false_positive_rate": 0.229,
+        "precision": 0.504,
+        "n": 1741,
+        "positives": 397
+      }
+    },
+    "prevalence_test": 0.228,
+    "calibration": [
+      {
+        "from": 0.0,
+        "to": 0.1,
+        "predicted": 0.046,
+        "observed": 0.038,
+        "n": 784
+      },
+      {
+        "from": 0.1,
+        "to": 0.2,
+        "predicted": 0.145,
+        "observed": 0.163,
+        "n": 252
+      },
+      {
+        "from": 0.2,
+        "to": 0.3,
+        "predicted": 0.249,
+        "observed": 0.196,
+        "n": 163
+      },
+      {
+        "from": 0.3,
+        "to": 0.4,
+        "predicted": 0.345,
+        "observed": 0.353,
+        "n": 167
+      },
+      {
+        "from": 0.4,
+        "to": 0.5,
+        "predicted": 0.444,
+        "observed": 0.449,
+        "n": 107
+      },
+      {
+        "from": 0.5,
+        "to": 0.6,
+        "predicted": 0.54,
+        "observed": 0.541,
+        "n": 85
+      },
+      {
+        "from": 0.6,
+        "to": 0.7,
+        "predicted": 0.651,
+        "observed": 0.698,
+        "n": 63
+      },
+      {
+        "from": 0.7,
+        "to": 0.8,
+        "predicted": 0.747,
+        "observed": 0.779,
+        "n": 68
+      },
+      {
+        "from": 0.8,
+        "to": 0.9,
+        "predicted": 0.842,
+        "observed": 0.83,
+        "n": 47
+      }
+    ]
+  },
+  "beats_baseline": true,
+  "fairness": [
+    {
+      "attribute": "gender",
+      "evaluated_on_years": [
+        2024,
+        2025
+      ],
+      "groups": {
+        "Female": {
+          "recall": 0.783,
+          "false_positive_rate": 0.218,
+          "precision": 0.522,
+          "n": 1663,
+          "positives": 387
+        },
+        "Male": {
+          "recall": 0.807,
+          "false_positive_rate": 0.231,
+          "precision": 0.524,
+          "n": 1728,
+          "positives": 414
+        }
+      },
+      "recall_gap": 0.024,
+      "fpr_gap": 0.013,
+      "recall_gap_z": 0.83,
+      "fpr_gap_z": 0.82,
+      "needs_review": false
+    },
+    {
+      "attribute": "grade band",
+      "evaluated_on_years": [
+        2024,
+        2025
+      ],
+      "groups": {
+        "Grades 7-9": {
+          "recall": 0.795,
+          "false_positive_rate": 0.233,
+          "precision": 0.491,
+          "n": 1749,
+          "positives": 386
+        },
+        "Grades 10-12": {
+          "recall": 0.795,
+          "false_positive_rate": 0.215,
+          "precision": 0.556,
+          "n": 1642,
+          "positives": 415
+        }
+      },
+      "recall_gap": 0.0,
+      "fpr_gap": 0.018,
+      "recall_gap_z": 0.01,
+      "fpr_gap_z": 1.11,
+      "needs_review": false
+    }
+  ],
+  "approved_for_use": true
+}

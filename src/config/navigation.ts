@@ -9,6 +9,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Student Management', 'Users', 'student-management'),
     n('Teacher and Staff Management', 'UserCog', 'staff-management'),
     n('Academic Overview', 'GraduationCap', 'academic-overview'),
+    n('Insights and Early Warning', 'Lightbulb', 'insights'),
     n('Attendance Reports', 'CalendarCheck', 'attendance-reports'),
     n('Financial Overview', 'Wallet', 'financial-overview'),
     n('Discipline Reports', 'ShieldAlert', 'discipline-reports'),
@@ -29,6 +30,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Daily Activities', 'Activity', 'daily-activities'),
     n('Substitute Teacher Management', 'Repeat2', 'substitutes'),
     n('Student Movement and Supervision', 'Navigation', 'student-movement'),
+    n('Insights', 'Lightbulb', 'insights'),
     n('Incident Reports', 'AlertTriangle', 'incident-reports'),
     n('Staff Reports', 'FileText', 'staff-reports'),
     n('Announcements', 'Megaphone', 'announcements'),
@@ -45,6 +47,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Parent Notifications', 'BellRing', 'parent-notifications'),
     n('Welfare Reports', 'FileHeart', 'welfare-reports'),
     n('Follow-up Actions', 'ListChecks', 'follow-ups'),
+    n('Early Warning', 'Lightbulb', 'insights'),
   ],
 
   registrar: [
@@ -59,6 +62,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Withdrawals', 'UserMinus', 'withdrawals'),
     n('Student Identification Numbers', 'Tags', 'id-numbers'),
     n('Enrollment Reports', 'FileBarChart', 'enrollment-reports'),
+    n('Enrollment Forecast', 'Lightbulb', 'insights'),
     n('Academic Records Archive', 'FolderArchive', 'archive'),
   ],
 
@@ -75,6 +79,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Report Card Management', 'FileBadge', 'report-cards', 'Assessment and results'),
     n('Student Academic Records', 'IdCard', 'student-records', 'Records and analysis'),
     n('Academic Performance', 'TrendingUp', 'performance', 'Records and analysis'),
+    n('Insights and Early Warning', 'Lightbulb', 'insights', 'Records and analysis'),
     n('Academic Reports', 'FileBarChart', 'reports', 'Records and analysis'),
     n('Notifications', 'Bell', 'notifications', 'Account'),
     n('Settings', 'Settings', 'settings', 'Account'),
@@ -96,6 +101,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Learning Materials', 'Library', 'materials', 'Assessment'),
     n('Academic Progress', 'TrendingUp', 'academic-progress', 'Reports'),
     n('Student Performance', 'BarChart3', 'student-performance', 'Reports'),
+    n('Class Insights', 'Lightbulb', 'insights', 'Reports'),
     n('Notifications', 'Bell', 'notifications', 'Communication'),
     n('Communication', 'MessagesSquare', 'communication', 'Communication'),
   ],
@@ -103,13 +109,10 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
   counselor: [
     n('Dashboard', 'LayoutDashboard', 'dashboard'),
     n('Support Cases', 'HeartHandshake', 'cases'),
-    n('At-Risk Students', 'AlertTriangle', 'at-risk'),
+    n('Early Warning and Insights', 'Lightbulb', 'insights'),
     n('Intervention Records', 'FileHeart', 'interventions'),
     n('Follow-up Activities', 'ListChecks', 'follow-ups'),
     n('My Availability', 'CalendarCheck', 'availability'),
-    n('Alert Overview', 'Activity', 'early-warning-dashboard'),
-    n('Early-Warning Alerts', 'AlertTriangle', 'early-warning'),
-    n('Alert Rule Settings', 'SlidersHorizontal', 'early-warning-rules'),
     n('Student Support Notifications', 'Bell', 'student-support-notifications'),
   ],
 
@@ -126,6 +129,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Staff Salaries', 'Wallet', 'salaries'),
     n('Budget Management', 'PiggyBank', 'budget'),
     n('Financial Reports', 'FileBarChart', 'financial-reports'),
+    n('Collection Insights', 'Lightbulb', 'insights'),
     n('Reconciliation', 'Calculator', 'reconciliation'),
   ],
 
@@ -140,6 +144,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Damaged and Missing Books', 'BookX', 'damaged-missing'),
     n('Student Library Accounts', 'IdCard', 'library-accounts'),
     n('Library Reports', 'FileBarChart', 'reports'),
+    n('Reading Insights', 'Lightbulb', 'insights'),
   ],
 
   super_admin: [
@@ -151,6 +156,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Platform Users', 'Users', 'platform-users'),
     n('System Roles and Permissions', 'Shield', 'roles'),
     n('Platform Analytics', 'BarChart3', 'analytics'),
+    n('Model Governance', 'Lightbulb', 'insights'),
     n('System Monitoring', 'Gauge', 'monitoring'),
     n('Storage Management', 'HardDrive', 'storage'),
     n('Backup Management', 'Database', 'backups'),

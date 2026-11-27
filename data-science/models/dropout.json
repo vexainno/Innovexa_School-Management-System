@@ -1,0 +1,242 @@
+{
+  "id": "dropout",
+  "code": "DS-11",
+  "name": "Non-return risk",
+  "question": "Will the student fail to return next school year?",
+  "version": "2026.11.27",
+  "trained_at": "2026-11-27T23:24:03+00:00",
+  "data_source": "Simulated history (8445 student-years, 4 schools, 2021-2025)",
+  "algorithm": "Standardised logistic regression (L2, C=1.0)",
+  "label": "did_not_return",
+  "audience": [
+    "principal",
+    "registrar",
+    "counselor"
+  ],
+  "shown_as": "Risk band per student for the Registrar and Counselor",
+  "training": {
+    "years": [
+      2021,
+      2022,
+      2023
+    ],
+    "n": 5054,
+    "positives": 329
+  },
+  "threshold_year": 2024,
+  "test_year": 2025,
+  "intercept": -3.448017086672861,
+  "features": [
+    {
+      "key": "att_rate_20",
+      "label": "Attendance (last 20 school days)",
+      "description": "Share of the last 20 school days the student was present or late (0-1).",
+      "mean": 0.8881453494327097,
+      "std": 0.08996966269467296,
+      "coef": -0.8255515086548892,
+      "fill": 0.8881453494327097
+    },
+    {
+      "key": "att_trend",
+      "label": "Attendance trend",
+      "description": "Attendance rate over the last 10 school days minus the 10 days before (negative = getting worse).",
+      "mean": -0.027915791747216385,
+      "std": 0.08129745065810307,
+      "coef": -0.2597412469749117,
+      "fill": -0.027915791747216385
+    },
+    {
+      "key": "avg_so_far",
+      "label": "Current average",
+      "description": "Average of the marks recorded so far this period across the student's subjects (0-100).",
+      "mean": 78.87204436362002,
+      "std": 11.765519697156893,
+      "coef": -0.26682601109087295,
+      "fill": 78.87204436362002
+    },
+    {
+      "key": "fee_arrears",
+      "label": "Overdue fees",
+      "description": "Overdue balance as a share of the net fee for the year (0-1).",
+      "mean": 0.0783790070388278,
+      "std": 0.107784656213359,
+      "coef": 0.34262767287612395,
+      "fill": 0.0783790070388278
+    },
+    {
+      "key": "repeated_grade",
+      "label": "Repeated a grade",
+      "description": "1 if the student has repeated a grade, else 0.",
+      "mean": 0.09358923624851603,
+      "std": 0.2912564009716104,
+      "coef": 0.21658451314961524,
+      "fill": 0.09358923624851603
+    },
+    {
+      "key": "incidents_term",
+      "label": "Discipline incidents this term",
+      "description": "Number of incidents recorded for the student since the start of the period.",
+      "mean": 0.24317372378314206,
+      "std": 0.5378693351914748,
+      "coef": 0.0013728647313413639,
+      "fill": 0.24317372378314206
+    },
+    {
+      "key": "serious_incident",
+      "label": "Serious incident this term",
+      "description": "1 if any incident this period was graded serious, else 0.",
+      "mean": 0.03581321725366047,
+      "std": 0.18582419305247252,
+      "coef": 0.18138743893015136,
+      "fill": 0.03581321725366047
+    }
+  ],
+  "excluded_features": [
+    {
+      "key": "prev_avg",
+      "label": "Previous period average",
+      "reason": "Its fitted effect pointed against common sense because it overlaps with stronger features; removed so explanations stay truthful."
+    }
+  ],
+  "bands": {
+    "high": 0.4747,
+    "watch": 0.0485
+  },
+  "metrics": {
+    "auc": 0.871,
+    "average_precision": 0.371,
+    "brier": 0.046,
+    "caseload_share": 0.15,
+    "flagged_k": 261,
+    "recall_at_k": 0.657,
+    "precision_at_k": 0.264,
+    "baseline": {
+      "rule": "Lowest attendance first, then highest overdue fees",
+      "recall_at_k": 0.581,
+      "precision_at_k": 0.234,
+      "auc": 0.833
+    },
+    "gbm_auc": 0.803,
+    "bands_on_test": {
+      "high": {
+        "recall": 0.2,
+        "false_positive_rate": 0.013,
+        "precision": 0.488,
+        "n": 1741,
+        "positives": 105
+      },
+      "watch_or_high": {
+        "recall": 0.876,
+        "false_positive_rate": 0.272,
+        "precision": 0.171,
+        "n": 1741,
+        "positives": 105
+      }
+    },
+    "prevalence_test": 0.06,
+    "calibration": [
+      {
+        "from": 0.0,
+        "to": 0.1,
+        "predicted": 0.027,
+        "observed": 0.023,
+        "n": 1453
+      },
+      {
+        "from": 0.1,
+        "to": 0.2,
+        "predicted": 0.139,
+        "observed": 0.152,
+        "n": 145
+      },
+      {
+        "from": 0.2,
+        "to": 0.3,
+        "predicted": 0.244,
+        "observed": 0.216,
+        "n": 51
+      },
+      {
+        "from": 0.3,
+        "to": 0.4,
+        "predicted": 0.342,
+        "observed": 0.242,
+        "n": 33
+      },
+      {
+        "from": 0.4,
+        "to": 0.5,
+        "predicted": 0.454,
+        "observed": 0.5,
+        "n": 24
+      },
+      {
+        "from": 0.5,
+        "to": 0.6,
+        "predicted": 0.551,
+        "observed": 0.455,
+        "n": 22
+      }
+    ]
+  },
+  "beats_baseline": true,
+  "fairness": [
+    {
+      "attribute": "gender",
+      "evaluated_on_years": [
+        2024,
+        2025
+      ],
+      "groups": {
+        "Female": {
+          "recall": 0.82,
+          "false_positive_rate": 0.273,
+          "precision": 0.161,
+          "n": 1663,
+          "positives": 100
+        },
+        "Male": {
+          "recall": 0.856,
+          "false_positive_rate": 0.273,
+          "precision": 0.177,
+          "n": 1728,
+          "positives": 111
+        }
+      },
+      "recall_gap": 0.036,
+      "fpr_gap": 0.0,
+      "recall_gap_z": 0.7,
+      "fpr_gap_z": 0.03,
+      "needs_review": false
+    },
+    {
+      "attribute": "grade band",
+      "evaluated_on_years": [
+        2024,
+        2025
+      ],
+      "groups": {
+        "Grades 7-9": {
+          "recall": 0.826,
+          "false_positive_rate": 0.265,
+          "precision": 0.172,
+          "n": 1749,
+          "positives": 109
+        },
+        "Grades 10-12": {
+          "recall": 0.853,
+          "false_positive_rate": 0.282,
+          "precision": 0.167,
+          "n": 1642,
+          "positives": 102
+        }
+      },
+      "recall_gap": 0.027,
+      "fpr_gap": 0.017,
+      "recall_gap_z": 0.54,
+      "fpr_gap_z": 1.09,
+      "needs_review": false
+    }
+  ],
+  "approved_for_use": true
+}

@@ -101,10 +101,30 @@ src/store/        shared data model (types.ts), sample school (seed.ts), state +
 src/portals/      one module per workspace (principal, academic, vicePrincipal, registrar, finance, parent, dean,
                   librarian, platform, teacher, student) + shared pages (notifications, announcements, calendar)
 src/components/   app shell, login, UI kit (kit.tsx), printable report card
-src/pages/        retained earlier screens (teacher assessments/marking, counselor, student portal)
+src/analytics/    features, model scoring with reasons, descriptive analytics and forecasts (Insights module)
+src/pages/        retained earlier screens (counselor, student portal)
+data-science/     model training, evaluation, fairness checks, model cards, Postgres analytics schema
 ```
 
 Each workspace loads on demand (code-split per role).
+
+## Insights and predictive analytics
+
+Every staff workspace has an **Insights** item (Class Insights for teachers, Collection Insights for Finance,
+Enrollment Forecast for the Registrar, Reading Insights for the Librarian, Model Governance for Innovexa). Each
+role sees only the tabs it needs:
+
+- **Early warning** (risk of failing the period) and **non-return risk**: a High / Watch / Low band for every
+  student, the three facts that drive it, and a review log (conversation, referral to the counselor, guardian
+  contacted). Teachers see only the classes they teach; students and parents never see a score.
+- **Attendance, academic results, question analysis, fees (with month-end forecast and who to remind first),
+  enrollment forecast, staff punctuality and library circulation.**
+- **How the models work**: accuracy against a simple rule, fairness by gender and grade, what each model looks
+  at, the school's on/off switch, and the feature-table export used to retrain on the school's own records.
+
+The models are trained in `data-science/` (see `data-science/README.md`). Until a school has a full year of its
+own records they are trained on simulated history, and the app says so. Run `npm test` to check that the app scores
+students exactly as the training pipeline does.
 
 ## Connecting a backend later
 

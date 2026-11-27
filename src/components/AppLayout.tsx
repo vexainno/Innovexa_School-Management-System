@@ -4,7 +4,7 @@ import {
   BookOpen, BookPlus, BookX, Building2, Calculator, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChevronDown,
   ClipboardCheck, ClipboardEdit, ClipboardList, Clock, CloudCog, CreditCard, Database, FileBadge, FileBarChart, FileCheck,
   FileHeart, FilePlus2, FileQuestion, FileSpreadsheet, FileText, FolderArchive, Gauge, Gavel, GraduationCap, HardDrive,
-  HeartHandshake, History, IdCard, Inbox, KeyRound, LayoutDashboard, Layers, Library, LifeBuoy, ListChecks, LogOut, Megaphone,
+  HeartHandshake, History, IdCard, Inbox, KeyRound, LayoutDashboard, Layers, Library, LifeBuoy, Lightbulb, ListChecks, LogOut, Megaphone,
   Menu, MessageSquare, MessagesSquare, Navigation, NotebookPen, PiggyBank, Plug, Receipt, ReceiptText, RefreshCw, Repeat2,
   School, ScrollText, Send, Settings, Shield, ShieldAlert, SlidersHorizontal, Tags, TrendingUp, Upload, UserCheck, UserCog,
   UserMinus, UserPlus, UserRoundCheck, Users, Users2, Wallet, Wrench, X,
@@ -21,7 +21,7 @@ const ICONS: Record<string, typeof LayoutDashboard> = {
   BookOpen, BookPlus, BookX, Building2, Calculator, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ClipboardCheck,
   ClipboardEdit, ClipboardList, Clock, CloudCog, CreditCard, Database, FileBadge, FileBarChart, FileCheck, FileHeart, FilePlus2,
   FileQuestion, FileSpreadsheet, FileText, FolderArchive, Gauge, Gavel, GraduationCap, HardDrive, HeartHandshake, History, IdCard,
-  Inbox, KeyRound, LayoutDashboard, Layers, Library, LifeBuoy, ListChecks, Megaphone, MessageSquare, MessagesSquare, Navigation,
+  Inbox, KeyRound, LayoutDashboard, Layers, Library, LifeBuoy, Lightbulb, ListChecks, Megaphone, MessageSquare, MessagesSquare, Navigation,
   NotebookPen, PiggyBank, Plug, Receipt, ReceiptText, RefreshCw, Repeat2, School, ScrollText, Send, Settings, Shield, ShieldAlert,
   SlidersHorizontal, Tags, TrendingUp, Upload, UserCheck, UserCog, UserMinus, UserPlus, UserRoundCheck, Users, Users2, Wallet, Wrench,
 };

@@ -1,0 +1,1144 @@
+{
+ "early_warning": [
+  {
+   "features": {
+    "att_rate_20": 0.970209387739571,
+    "att_trend": 0.017407745779195793,
+    "avg_so_far": 85.42993449357246,
+    "missing_work_rate": 0.0,
+    "prev_avg": null,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0098,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9242380627833371,
+    "att_trend": -0.016986553539998894,
+    "avg_so_far": 92.80516696197083,
+    "missing_work_rate": 0.034674217222999446,
+    "prev_avg": null,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0043,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9313556746874119,
+    "att_trend": -0.09333265052840167,
+    "avg_so_far": 76.11603037004004,
+    "missing_work_rate": 0.023356207451237787,
+    "prev_avg": 84.37644182005862,
+    "serious_incident": 0.0
+   },
+   "probability": 0.1405,
+   "band": "low",
+   "reasons": [
+    "att_trend",
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9235745740667702,
+    "att_trend": -0.054606984855251395,
+    "avg_so_far": 87.90563092450418,
+    "missing_work_rate": 0.0270075670850404,
+    "prev_avg": null,
+    "serious_incident": 0.0
+   },
+   "probability": 0.016,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9001913498830604,
+    "att_trend": 0.01792803655198605,
+    "avg_so_far": 79.19072538193424,
+    "missing_work_rate": 0.11888695985788558,
+    "prev_avg": 84.49027908655793,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0403,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9301331154559509,
+    "att_trend": -0.04229151057601588,
+    "avg_so_far": 80.5997710877264,
+    "missing_work_rate": 0.09411428952784018,
+    "prev_avg": null,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0601,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9336080490071312,
+    "att_trend": -0.016461845086997107,
+    "avg_so_far": 72.00721315850271,
+    "missing_work_rate": 0.14566194826259565,
+    "prev_avg": 77.62998720293312,
+    "serious_incident": 0.0
+   },
+   "probability": 0.2685,
+   "band": "low",
+   "reasons": [
+    "avg_so_far",
+    "prev_avg"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.8957604826940797,
+    "att_trend": -0.10114743191827902,
+    "avg_so_far": 86.29348551908073,
+    "missing_work_rate": 0.020891609459767743,
+    "prev_avg": 99.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0081,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9585375679906538,
+    "att_trend": 0.0765154039952507,
+    "avg_so_far": 89.96416902015662,
+    "missing_work_rate": 0.18667120264963535,
+    "prev_avg": 99.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0006,
+   "band": "low",
+   "reasons": [
+    "missing_work_rate"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9373179152769935,
+    "att_trend": 0.015809378278727304,
+    "avg_so_far": 99.66252494587204,
+    "missing_work_rate": 0.09973395419690116,
+    "prev_avg": 99.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0002,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.5163933605349642,
+    "att_trend": -0.1451187144815992,
+    "avg_so_far": 51.86322355291994,
+    "missing_work_rate": 0.4330241628215304,
+    "prev_avg": 71.33305007043295,
+    "serious_incident": 0.0
+   },
+   "probability": 0.9995,
+   "band": "high",
+   "reasons": [
+    "avg_so_far",
+    "att_rate_20",
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.912218522447487,
+    "att_trend": 0.034192726910487026,
+    "avg_so_far": 73.8631356763006,
+    "missing_work_rate": 0.08664333973407877,
+    "prev_avg": 75.73277984748857,
+    "serious_incident": 0.0
+   },
+   "probability": 0.1649,
+   "band": "low",
+   "reasons": [
+    "avg_so_far",
+    "prev_avg"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.8102539033808263,
+    "att_trend": -0.002126938976225845,
+    "avg_so_far": 75.96642171332454,
+    "missing_work_rate": 0.19401819634336334,
+    "prev_avg": 83.51403302403986,
+    "serious_incident": 0.0
+   },
+   "probability": 0.1634,
+   "band": "low",
+   "reasons": [
+    "avg_so_far",
+    "att_rate_20",
+    "missing_work_rate"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9657759617819481,
+    "att_trend": 0.006329037161995732,
+    "avg_so_far": 89.43970996766645,
+    "missing_work_rate": 0.15918591921051034,
+    "prev_avg": 93.82371472565366,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0019,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9050646398150648,
+    "att_trend": 0.04091468170044177,
+    "avg_so_far": 70.9634170788442,
+    "missing_work_rate": 0.18763932418070006,
+    "prev_avg": 76.924853087905,
+    "serious_incident": 0.0
+   },
+   "probability": 0.259,
+   "band": "low",
+   "reasons": [
+    "avg_so_far",
+    "prev_avg",
+    "missing_work_rate"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9264408600038027,
+    "att_trend": 0.026073291997956494,
+    "avg_so_far": 82.4461047407101,
+    "missing_work_rate": 0.0,
+    "prev_avg": 91.76114033723998,
+    "serious_incident": 0.0
+   },
+   "probability": 0.008,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9476199788096316,
+    "att_trend": -0.0033060338662082023,
+    "avg_so_far": 73.62852254795823,
+    "missing_work_rate": 0.2546791256358876,
+    "prev_avg": null,
+    "serious_incident": 0.0
+   },
+   "probability": 0.1615,
+   "band": "low",
+   "reasons": [
+    "avg_so_far",
+    "missing_work_rate"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9849357034218468,
+    "att_trend": 0.020555118616148116,
+    "avg_so_far": 97.03161397926057,
+    "missing_work_rate": 0.05943711206982842,
+    "prev_avg": 89.44628144703665,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0004,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9814950271881575,
+    "att_trend": 0.03700994562368509,
+    "avg_so_far": 100.0,
+    "missing_work_rate": 0.06267011912247838,
+    "prev_avg": 98.7835123954805,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0001,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9457977207959447,
+    "att_trend": -0.1084045584081107,
+    "avg_so_far": 90.74728269721585,
+    "missing_work_rate": 0.008530818608576157,
+    "prev_avg": 86.2670559383999,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0079,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9738975902561704,
+    "att_trend": 0.022198394888227613,
+    "avg_so_far": 78.52133900030039,
+    "missing_work_rate": 0.11287378996256897,
+    "prev_avg": null,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0399,
+   "band": "low",
+   "reasons": [
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.973427407036756,
+    "att_trend": 0.028569233667662175,
+    "avg_so_far": 80.20002718162256,
+    "missing_work_rate": 0.09918058528099667,
+    "prev_avg": 81.94656923613971,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0238,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9755910584862403,
+    "att_trend": 0.026236670185019406,
+    "avg_so_far": 83.60780268164758,
+    "missing_work_rate": 0.15279476219920196,
+    "prev_avg": 84.08906237583102,
+    "serious_incident": 0.0
+   },
+   "probability": 0.011,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9133770875224076,
+    "att_trend": -0.15056676898829924,
+    "avg_so_far": 89.12592905036301,
+    "missing_work_rate": 0.0,
+    "prev_avg": 79.36570540333786,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0342,
+   "band": "low",
+   "reasons": [
+    "att_trend",
+    "prev_avg"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.7828486976959541,
+    "att_trend": -0.0749432061394244,
+    "avg_so_far": 66.6326487687542,
+    "missing_work_rate": 0.27147839971504456,
+    "prev_avg": 76.28859324010234,
+    "serious_incident": 0.0
+   },
+   "probability": 0.8553,
+   "band": "high",
+   "reasons": [
+    "avg_so_far",
+    "att_rate_20",
+    "att_trend"
+   ]
+  }
+ ],
+ "dropout": [
+  {
+   "features": {
+    "att_rate_20": 0.970209387739571,
+    "att_trend": 0.017407745779195793,
+    "avg_so_far": 85.42993449357246,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0078,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9242380627833371,
+    "att_trend": -0.016986553539998894,
+    "avg_so_far": 92.80516696197083,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0112,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9313556746874119,
+    "att_trend": -0.09333265052840167,
+    "avg_so_far": 76.11603037004004,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0193,
+   "band": "low",
+   "reasons": [
+    "att_trend",
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9235745740667702,
+    "att_trend": -0.054606984855251395,
+    "avg_so_far": 87.90563092450418,
+    "fee_arrears": 0.20914913344885783,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0271,
+   "band": "low",
+   "reasons": [
+    "fee_arrears",
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9001913498830604,
+    "att_trend": 0.01792803655198605,
+    "avg_so_far": 79.19072538193424,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 2.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0169,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9301331154559509,
+    "att_trend": -0.04229151057601588,
+    "avg_so_far": 80.5997710877264,
+    "fee_arrears": 0.21995197301166938,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0298,
+   "band": "low",
+   "reasons": [
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9336080490071312,
+    "att_trend": -0.016461845086997107,
+    "avg_so_far": 72.00721315850271,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0163,
+   "band": "low",
+   "reasons": [
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.8957604826940797,
+    "att_trend": -0.10114743191827902,
+    "avg_so_far": 86.29348551908073,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0217,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9585375679906538,
+    "att_trend": 0.0765154039952507,
+    "avg_so_far": 89.96416902015662,
+    "fee_arrears": 0.24520002460861723,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.014,
+   "band": "low",
+   "reasons": [
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9373179152769935,
+    "att_trend": 0.015809378278727304,
+    "avg_so_far": 99.66252494587204,
+    "fee_arrears": 0.13398961418784947,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0117,
+   "band": "low",
+   "reasons": [
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.5163933605349642,
+    "att_trend": -0.1451187144815992,
+    "avg_so_far": 51.86322355291994,
+    "fee_arrears": 0.2630802241274541,
+    "repeated_grade": 0.0,
+    "incidents_term": 1.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.8076,
+   "band": "high",
+   "reasons": [
+    "att_rate_20",
+    "avg_so_far",
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.912218522447487,
+    "att_trend": 0.034192726910487026,
+    "avg_so_far": 73.8631356763006,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0162,
+   "band": "low",
+   "reasons": [
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.8102539033808263,
+    "att_trend": -0.002126938976225845,
+    "avg_so_far": 75.96642171332454,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0429,
+   "band": "low",
+   "reasons": [
+    "att_rate_20",
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9657759617819481,
+    "att_trend": 0.006329037161995732,
+    "avg_so_far": 89.43970996766645,
+    "fee_arrears": 0.33446162281770814,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0219,
+   "band": "low",
+   "reasons": [
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9050646398150648,
+    "att_trend": 0.04091468170044177,
+    "avg_so_far": 70.9634170788442,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.018,
+   "band": "low",
+   "reasons": [
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9264408600038027,
+    "att_trend": 0.026073291997956494,
+    "avg_so_far": 82.4461047407101,
+    "fee_arrears": 0.18896722218760953,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0217,
+   "band": "low",
+   "reasons": [
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9476199788096316,
+    "att_trend": -0.0033060338662082023,
+    "avg_so_far": 73.62852254795823,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0133,
+   "band": "low",
+   "reasons": [
+    "avg_so_far"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9849357034218468,
+    "att_trend": 0.020555118616148116,
+    "avg_so_far": 97.03161397926057,
+    "fee_arrears": 0.05712897591848791,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0062,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9814950271881575,
+    "att_trend": 0.03700994562368509,
+    "avg_so_far": 100.0,
+    "fee_arrears": 0.02172864331161437,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0051,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9457977207959447,
+    "att_trend": -0.1084045584081107,
+    "avg_so_far": 90.74728269721585,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 1.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0129,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9738975902561704,
+    "att_trend": 0.022198394888227613,
+    "avg_so_far": 78.52133900030039,
+    "fee_arrears": 0.19924359080266157,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0162,
+   "band": "low",
+   "reasons": [
+    "fee_arrears"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.973427407036756,
+    "att_trend": 0.028569233667662175,
+    "avg_so_far": 80.20002718162256,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0082,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9755910584862403,
+    "att_trend": 0.026236670185019406,
+    "avg_so_far": 83.60780268164758,
+    "fee_arrears": 0.0,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0075,
+   "band": "low",
+   "reasons": []
+  },
+  {
+   "features": {
+    "att_rate_20": 0.9133770875224076,
+    "att_trend": -0.15056676898829924,
+    "avg_so_far": 89.12592905036301,
+    "fee_arrears": 0.08976375300270571,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.0269,
+   "band": "low",
+   "reasons": [
+    "att_trend"
+   ]
+  },
+  {
+   "features": {
+    "att_rate_20": 0.7828486976959541,
+    "att_trend": -0.0749432061394244,
+    "avg_so_far": 66.6326487687542,
+    "fee_arrears": 0.22564922508956037,
+    "repeated_grade": 0.0,
+    "incidents_term": 0.0,
+    "serious_incident": 0.0
+   },
+   "probability": 0.1556,
+   "band": "watch",
+   "reasons": [
+    "att_rate_20",
+    "fee_arrears",
+    "avg_so_far"
+   ]
+  }
+ ],
+ "fee_default": [
+  {
+   "features": {
+    "paid_vs_due": 1.5,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.09105517101524813,
+    "has_concession": 0.0,
+    "att_rate_20": 0.970209387739571
+   },
+   "probability": 0.0241,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.5,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.43771456598356967,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9242380627833371
+   },
+   "probability": 0.031,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.115765390290683,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.7237391718728773,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9313556746874119
+   },
+   "probability": 0.0918,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.6514181109185703,
+    "instalments_missed": 1.0,
+    "days_since_payment": 2.3166177201167337,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9235745740667702
+   },
+   "probability": 0.5829,
+   "band": "high",
+   "reasons": [
+    "paid_vs_due",
+    "days_since_payment",
+    "instalments_missed"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.1562375197300514,
+    "instalments_missed": 0.0,
+    "days_since_payment": 1.2989655762524153,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9001913498830604
+   },
+   "probability": 0.1205,
+   "band": "low",
+   "reasons": [
+    "days_since_payment",
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.6334133783138843,
+    "instalments_missed": 1.0,
+    "days_since_payment": 1.3278229522608092,
+    "has_concession": 1.0,
+    "att_rate_20": 0.9301331154559509
+   },
+   "probability": 0.2832,
+   "band": "watch",
+   "reasons": [
+    "paid_vs_due",
+    "days_since_payment",
+    "instalments_missed"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.0715714222407333,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.0,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9336080490071312
+   },
+   "probability": 0.0648,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.0503681885412561,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.21690209321065185,
+    "has_concession": 0.0,
+    "att_rate_20": 0.8957604826940797
+   },
+   "probability": 0.0795,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.5913332923189712,
+    "instalments_missed": 2.0,
+    "days_since_payment": 1.8078991446829424,
+    "has_concession": 1.0,
+    "att_rate_20": 0.9585375679906538
+   },
+   "probability": 0.4679,
+   "band": "high",
+   "reasons": [
+    "paid_vs_due",
+    "days_since_payment",
+    "instalments_missed"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.7766839763535842,
+    "instalments_missed": 1.0,
+    "days_since_payment": 1.73397578632862,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9373179152769935
+   },
+   "probability": 0.4064,
+   "band": "watch",
+   "reasons": [
+    "paid_vs_due",
+    "days_since_payment",
+    "instalments_missed"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.5615329597875766,
+    "instalments_missed": 2.0,
+    "days_since_payment": 2.8752020843387074,
+    "has_concession": 0.0,
+    "att_rate_20": 0.5163933605349642
+   },
+   "probability": 0.8262,
+   "band": "high",
+   "reasons": [
+    "days_since_payment",
+    "paid_vs_due",
+    "instalments_missed"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.4121254407095856,
+    "instalments_missed": 0.0,
+    "days_since_payment": 1.1565269590843636,
+    "has_concession": 1.0,
+    "att_rate_20": 0.912218522447487
+   },
+   "probability": 0.0332,
+   "band": "low",
+   "reasons": [
+    "days_since_payment"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.1656723825755368,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.5187875538982656,
+    "has_concession": 0.0,
+    "att_rate_20": 0.8102539033808263
+   },
+   "probability": 0.0769,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.44256396197048636,
+    "instalments_missed": 2.0,
+    "days_since_payment": 2.6308867227770296,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9657759617819481
+   },
+   "probability": 0.8073,
+   "band": "high",
+   "reasons": [
+    "paid_vs_due",
+    "days_since_payment",
+    "instalments_missed"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.0868904830080142,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.0,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9050646398150648
+   },
+   "probability": 0.0635,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.6850546296873175,
+    "instalments_missed": 1.0,
+    "days_since_payment": 0.8430326566621746,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9264408600038027
+   },
+   "probability": 0.3224,
+   "band": "watch",
+   "reasons": [
+    "paid_vs_due",
+    "instalments_missed",
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.5,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.310758938769666,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9476199788096316
+   },
+   "probability": 0.0282,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.9047850401358535,
+    "instalments_missed": 1.0,
+    "days_since_payment": 0.10111395753504097,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9849357034218468
+   },
+   "probability": 0.1388,
+   "band": "low",
+   "reasons": [
+    "paid_vs_due",
+    "instalments_missed",
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.9637855944806427,
+    "instalments_missed": 1.0,
+    "days_since_payment": 0.48003898039935416,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9814950271881575
+   },
+   "probability": 0.1523,
+   "band": "low",
+   "reasons": [
+    "paid_vs_due",
+    "instalments_missed",
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.5,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.3148898467458034,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9457977207959447
+   },
+   "probability": 0.0283,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.6679273486622307,
+    "instalments_missed": 1.0,
+    "days_since_payment": 1.0689402674259694,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9738975902561704
+   },
+   "probability": 0.36,
+   "band": "watch",
+   "reasons": [
+    "paid_vs_due",
+    "instalments_missed",
+    "days_since_payment"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.3075121966271461,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.7630645823393524,
+    "has_concession": 0.0,
+    "att_rate_20": 0.973427407036756
+   },
+   "probability": 0.059,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 1.0545587481433685,
+    "instalments_missed": 0.0,
+    "days_since_payment": 0.6903225788360332,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9755910584862403
+   },
+   "probability": 0.1009,
+   "band": "low",
+   "reasons": [
+    "has_concession"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.8503937449954905,
+    "instalments_missed": 1.0,
+    "days_since_payment": 1.0836187231290553,
+    "has_concession": 0.0,
+    "att_rate_20": 0.9133770875224076
+   },
+   "probability": 0.2715,
+   "band": "watch",
+   "reasons": [
+    "paid_vs_due",
+    "instalments_missed",
+    "days_since_payment"
+   ]
+  },
+  {
+   "features": {
+    "paid_vs_due": 0.623917958184066,
+    "instalments_missed": 1.0,
+    "days_since_payment": 1.6256148972609865,
+    "has_concession": 0.0,
+    "att_rate_20": 0.7828486976959541
+   },
+   "probability": 0.5049,
+   "band": "high",
+   "reasons": [
+    "paid_vs_due",
+    "days_since_payment",
+    "instalments_missed"
+   ]
+  }
+ ]
+}

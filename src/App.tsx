@@ -46,7 +46,7 @@ const studentPortal: Loader = () => import('@/pages/StudentPortalDashboard');
 const studentAtt: Loader = () => import('@/pages/StudentAttendanceCalendar');
 const studentResults: Loader = () => import('@/pages/StudentResultsPage');
 const studentCounsel: Loader = () => import('@/pages/StudentCounselingAppointments');
-const early: Loader = () => import('@/pages/earlyWarningPages');
+const insights: Loader = () => import('@/portals/insights');
 const counselNotes: Loader = () => import('@/pages/CounselorSupportNotification');
 
 const NOTIFICATIONS = L(shared, 'shared', 'NotificationsPage');
@@ -56,6 +56,7 @@ const ANNOUNCE_READ = L(shared, 'shared', 'AnnouncementsPage');
 
 const ROUTES: Record<Role, Record<string, Page>> = {
   principal: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(principal, 'p', 'PrincipalOverview'),
     'school-info': L(principal, 'p', 'SchoolInformation'),
     'student-management': L(principal, 'p', 'StudentManagement'),
@@ -71,6 +72,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     settings: L(principal, 'p', 'PrincipalSettings'),
   },
   academic_officer: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(academic, 'a', 'AcademicDashboard'),
     'academic-structure': L(academic, 'a', 'AcademicStructure'),
     'academic-calendar': L(academic, 'a', 'AcademicCalendarPage'),
@@ -87,6 +89,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     settings: L(academic, 'a', 'AcademicSettings'),
   },
   vice_principal: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(vp, 'vp', 'VPOverview'),
     'teacher-attendance': L(vp, 'vp', 'TeacherAttendance'),
     'student-attendance': L(vp, 'vp', 'StudentAttendance'),
@@ -102,6 +105,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     calendar: L(shared, 'shared', 'CalendarPage', { editable: true }),
   },
   registrar: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(registrar, 'r', 'RegistrarOverview'),
     registration: L(registrar, 'r', 'StudentRegistration'),
     applications: L(registrar, 'r', 'AdmissionApplications'),
@@ -116,6 +120,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     archive: L(registrar, 'r', 'RecordsArchive'),
   },
   finance: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(finance, 'f', 'FinanceOverview'),
     'fee-structure': L(finance, 'f', 'FeeStructurePage'),
     'student-accounts': L(finance, 'f', 'StudentAccounts'),
@@ -147,6 +152,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     profile: L(parent, 'pa', 'ParentProfile'),
   },
   dean: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(dean, 'd', 'DeanOverview'),
     'student-conduct': L(dean, 'd', 'StudentConduct'),
     'disciplinary-cases': L(dean, 'd', 'DisciplinaryCases'),
@@ -159,6 +165,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     'follow-ups': L(dean, 'd', 'FollowUps'),
   },
   librarian: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(librarian, 'l', 'LibraryOverview'),
     inventory: L(librarian, 'l', 'BookInventory'),
     'add-book': L(librarian, 'l', 'AddBook'),
@@ -171,6 +178,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     reports: L(librarian, 'l', 'LibraryReports'),
   },
   super_admin: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(platform, 'pl', 'PlatformOverview'),
     schools: L(platform, 'pl', 'SchoolManagement'),
     'create-school': L(platform, 'pl', 'CreateSchool'),
@@ -187,6 +195,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     support: L(platform, 'pl', 'SupportMaintenance'),
   },
   teacher: {
+    insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(oldTeacher, 'ot', 'TeacherDashboard'),
     classes: L(teacher, 't', 'TeacherClasses'),
     subjects: L(teacher, 't', 'TeacherSubjects'),
@@ -208,13 +217,14 @@ const ROUTES: Record<Role, Record<string, Page>> = {
   counselor: {
     dashboard: L(oldTeacher, 'ot', 'CounselorDashboard'),
     cases: L(oldTeacher, 'ot', 'CounselorCases'),
-    'at-risk': L(oldTeacher, 'ot', 'CounselorAtRisk'),
+    insights: L(insights, 'in', 'InsightsHub'),
+    'at-risk': L(insights, 'in', 'InsightsHub'),
     interventions: L(oldTeacher, 'ot', 'CounselorInterventions'),
     'follow-ups': L(oldTeacher, 'ot', 'CounselorFollowUps'),
     availability: L(oldTeacher, 'ot', 'CounselorAvailability'),
-    'early-warning-dashboard': L(early, 'ew', 'EarlyWarningDashboard'),
-    'early-warning': L(early, 'ew', 'EarlyWarningAlerts'),
-    'early-warning-rules': L(early, 'ew', 'EarlyWarningRules'),
+    'early-warning-dashboard': L(insights, 'in', 'InsightsHub'),
+    'early-warning': L(insights, 'in', 'InsightsHub'),
+    'early-warning-rules': L(insights, 'in', 'InsightsHub'),
     'student-support-notifications': L(counselNotes, 'cn', 'CounselorSupportNotifications'),
   },
   student: {
