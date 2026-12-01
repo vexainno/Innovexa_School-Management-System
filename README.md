@@ -1,52 +1,54 @@
-# InnosysEdu — School Management Platform (Frontend)
+# InnosysEdu — School Management System
 
-Frontend for Innosys Academy's school management platform, built by Innovexa TechHub for Liberian schools.
-React 18 · TypeScript · Vite · Tailwind CSS · Lucide icons.
+School management system by Innovexa TechHub. One reusable codebase; **each school gets its own deployment and its own
+Supabase project** (no shared multi-tenant database).
 
-This repository is **frontend only**. All school records are realistic sample data held in one shared
-in-browser data store, so every workspace shows the same numbers and the workflows can be demonstrated end to end.
-No real payments, emails or SMS are sent.
+- Frontend: React 18 · TypeScript · Vite · Tailwind CSS (navy design system)
+- Backend: Supabase — PostgreSQL with Row Level Security, Auth, Storage, Edge Functions (`supabase/`)
+- Docs: [architecture and roadmap](docs/architecture.md) · [backend](docs/backend/README.md) ·
+  [authentication](docs/backend/authentication.md) · [deploying a school](docs/deployment/new-school.md)
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev               # http://localhost:5173
 npm run typecheck
 npm run lint
-npm run build      # production build in dist/
-npm run preview    # serve the production build
+npm run build             # production build in dist/
+npm run test:unit         # unit tests (Node's built-in runner)
+npm run db:test           # database security tests (pgTAP) against the local stack
+npm run test:integration  # account lifecycle over the real local API
+npm run test:e2e          # browser tests of the live and demo builds (local Chrome/Edge)
 ```
 
-`dist/` is a static site and can be hosted anywhere (Vercel, Netlify, Cloudflare Pages, S3). Routing uses
-`#/page` URLs, so no server rewrite rules are needed.
+## Two modes, chosen at build time (see `.env.example`)
 
-## Demo build vs. a real school
-
-The same codebase runs in two modes, chosen at build time (see `.env.example`):
-
-| | Demo (default) | Real school |
+| | Live | Demo |
 |---|---|---|
-| Setting | `VITE_START_FRESH=false` | `VITE_START_FRESH=true` and `VITE_SCHOOL_NAME="…"` |
-| Data | Sample school (Innosys Academy) | Starts empty |
-| Sign-in | Demonstration accounts | Demo accounts disabled |
+| When | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set | no backend on a local or demo build |
+| Data | the school's Supabase database, authorized by RLS | a sample school stored only in this browser, clearly labelled |
+| Sign-in | Supabase Auth: staff/parents by email, students by student number | demonstration accounts |
 
-```bash
-VITE_START_FRESH=true VITE_SCHOOL_NAME="St. Mary's High School" npm run build
-```
+A **staging or production build without backend settings refuses to start**: it can never show sample data as
+real school information. In live mode, only screens connected to the database are offered; the rest stay switched off
+until they are connected (see the roadmap).
 
-**Setting up a real school**
-1. On the first visit, create the Innovexa platform administrator (shown only once).
-2. Super Admin → Platform Users → *School staff accounts*: create each staff member (Principal, VP, Registrar, Teachers, …). Each gets a 6-digit activation code.
-3. Staff open the portal, choose *First time here? Activate your account*, enter their email and code, and **create their own password**.
-4. Registrar → Student Registration → *Bulk import from Excel*: download the template, fill one row per student (student email, parent name, parent email, phone…), upload, check, import. Student IDs, fee accounts and student/parent logins are created; parents with several children get one account. Print the activation slips and give them out.
-5. Students and parents activate the same way and choose their own passwords. Passwords are stored only as salted PBKDF2 hashes and are never visible to the school.
+**Connected in live mode today:** sign-in for every account type, account activation and staff-controlled recovery,
+School administration (school profile and settings, modules, academic years and terms, staff records, user accounts
+and roles, role permissions, audit log), the student directory (scoped by the database to all students, a teacher's
+classes, a guardian's verified children, or the student themself), and *My account*.
 
-## Demonstration accounts
+To run live locally: `supabase start` (or `npm run stack:offline` when container images cannot be downloaded),
+`supabase db reset`, then put `API_URL` and `ANON_KEY` from `supabase status -o env` into `.env.local`.
+Seeded synthetic accounts are listed at the top of `supabase/seed/dev.sql`.
 
-The demonstration accounts are **not listed on the login screen**. They work in every build (development and
-production) so the platform can be shown to schools. All use the password the team already has.
-Sessions persist across refreshes when "Remember me" is ticked.
+## Demo mode (sample school)
+
+The rest of this README describes the original workspaces, which today run on the browser-only sample school in demo
+mode. They are being connected to the database module by module.
+
+The demonstration accounts are **not listed on the login screen**.
 
 ## Workspaces (sidebars)
 
@@ -63,7 +65,7 @@ Sessions persist across refreshes when "Remember me" is ticked.
 | Librarian | Overview · Book Inventory · Add New Books · Book Categories · Student Borrowing · Book Returns · Overdue Books · Damaged and Missing Books · Student Library Accounts · Library Reports |
 | Parent / Guardian | Overview · My Children · Attendance · Academic Performance · Examination Results · Report Cards · Class Timetable · School Announcements · Teacher Communication · Fee Statement and Payment · Payment History · School Calendar · Notifications · Profile and Settings |
 | Student | Dashboard · Classes · Subjects · Timetable · My Assignments · Online Assessments · Resources · Attendance · Results · Report Card · Library · Counseling · Announcements · Notifications |
-| Innovexa Super Admin | Platform Overview · School Management · Create New School · School Configurations · Subscription Management · Platform Users · System Roles and Permissions · Platform Analytics · System Monitoring · Storage Management · Backup Management · Security and Audit Logs · Platform Settings · Support and Maintenance |
+| School Administrator (live) | Administration Overview · Staff Records · School Profile and Settings · Academic Years and Terms · User Accounts · Roles and Permissions · Audit Log · My Account |
 
 Every dashboard card is clickable and opens the matching sidebar page.
 
@@ -97,33 +99,22 @@ so they always agree across workspaces.
 ## Code map
 
 ```
-src/store/        shared data model (types.ts), sample school (seed.ts), state + actions (store.ts), file export (files.ts)
-src/portals/      one module per workspace (principal, academic, vicePrincipal, registrar, finance, parent, dean,
-                  librarian, platform, teacher, student) + shared pages (notifications, announcements, calendar)
-src/components/   app shell, login, UI kit (kit.tsx), printable report card
-src/pages/        retained earlier screens (teacher assessments/marking, counselor, student portal)
+src/app/              build configuration (live/demo), live navigation rules
+src/lib/              Supabase client, error mapping, query/mutation hooks, formatting
+src/features/         live feature modules: auth, admin, people, account, home, school branding
+src/services/live/    data access for live screens (one module per domain)
+src/components/       app shell, login, UI kit (kit.tsx), live state components (components/live)
+src/store/ portals/ pages/   the sample-school store and the original workspaces (demo mode)
+supabase/             migrations, RLS, RPCs, Edge Functions, pgTAP tests, dev seed
+scripts/              database tests, secret scan, integration and browser tests, offline local stack
 ```
 
 Each workspace loads on demand (code-split per role).
 
-## Connecting a backend later
-
-The UI reads from `useSchool()` and changes data only through `actions.*` in `src/store/store.ts`.
-Replace those functions with API calls (e.g. Supabase) and keep the same shapes in `src/store/types.ts`;
-screens do not need to change. Sign-in is behind `AuthService` in `src/services/authService.ts`.
-
-Before going live with real school data, the backend must enforce: authentication, school (tenant) isolation,
-role permissions, guardian verification, audit history, secure document storage, server-side report-card release,
-payment-provider checkout (no card details in the app), and a real notification provider.
-
 ## Known limitations
 
-- Data is stored in the browser (`localStorage`); it is per device and per browser.
-- Uploaded gradebook files are kept for the current browser session only.
-- Online card and mobile money payments run in demonstration mode until a payment provider is connected
-  (`src/services/paymentGateway.ts`). Real settlement to the school needs a merchant account (e.g. Flutterwave,
-  MTN MoMo or Orange Money merchant APIs) and a small backend that holds the keys and confirms payments by webhook.
-  Card numbers are never stored; in live mode the card fields should be the provider's secure fields.
-- Accounts, the uploaded report-card template and book covers are stored in the browser until the backend exists,
-  so they are per device. Activation codes are handed out by the school (no email/SMS provider is connected yet).
-- PDF output uses the browser's "Print / Save as PDF"; spreadsheets download as `.csv` / `.xlsx`.
+- Demo mode stores the sample school in the browser (`localStorage`); it is per device and per browser.
+- Modules not yet connected to the database are unavailable in live mode (see the roadmap in docs/architecture.md).
+- Online card and mobile-money payments are not connected; real payment processing stays off until a provider is chosen,
+  configured, tested and authorized.
+- No email or SMS provider is connected; activation and recovery codes are handed over by the school.

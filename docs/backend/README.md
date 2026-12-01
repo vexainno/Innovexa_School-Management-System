@@ -26,10 +26,10 @@ docs/deployment/              per-school deployment runbook
 | Workflow RPCs (access, year activation, enrollment, roles, guardian verification, delegation, timetable publishing, account disabling) | Implemented, tested |
 | Activation / recovery codes, sign-in throttle | Implemented, tested (database side) |
 | Storage buckets and policies | Implemented, tested at the database level (not yet through the Storage HTTP API) |
-| Edge Functions `student-sign-in`, `invite-user`, `activate-account` | Written and type-checked; **not yet run end to end** |
+| Edge Functions `student-sign-in`, `invite-user`, `activate-account` | Implemented; exercised end to end by `scripts/integration/auth-lifecycle.mjs` |
 | Edge Functions `bulk-import`, `send-notification`, `payment-initiate`, `payment-webhook` | Structure only (return 501/503) |
 | Attendance, assessment/gradebooks, results release, finance ledger, counseling, discipline, library, communication tables | **Not started** (next stages) |
-| Frontend connection | **Not started**: the app still runs on its local store |
+| Frontend connection | Live sign-in, school administration and the student directory are connected; other modules follow the roadmap in `docs/architecture.md` |
 
 This is a foundation, not a production-ready backend.
 
@@ -49,6 +49,8 @@ This is a foundation, not a production-ready backend.
 | `…1000_account_activation` | Hashed, expiring, single-use activation/recovery codes; student-number resolution (service role) |
 | `…1100_storage` | Private buckets with size/MIME limits and path-based policies |
 | `…1200_sign_in_throttle` | Per-identifier throttle; email resolution and session revocation (service role) |
+| `…1300_service_role_grants` | Explicit DML for `service_role` (Supabase no longer grants API roles DML by default) |
+| `…1400_profile_metadata_sync` | Applies app_metadata written after user creation to unclaimed profiles only |
 
 ### Design rules the schema follows
 
@@ -82,7 +84,7 @@ scripts/db-test.sh        # same tests through psql in the db container
 
 Seeded logins (local only, synthetic) are listed at the top of `supabase/seed/dev.sql`.
 
-If images cannot be downloaded, the database, Auth and Storage alone are enough for migrations and tests:
+If images cannot be downloaded, `scripts/offline-stack/start.sh` (`npm run stack:offline`) provides the full local API from cached images plus the PostgREST release binary. The database, Auth and Storage alone are enough for migrations and database tests:
 
 ```bash
 supabase start -x kong,postgrest,studio,imgproxy,mailpit,postgres-meta,vector,logflare,supavisor,realtime,edge-runtime

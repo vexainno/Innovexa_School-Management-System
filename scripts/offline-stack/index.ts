@@ -77,17 +77,26 @@ Deno.serve({ port: 8000 }, async (req) => {
   // PostgREST / Storage need a bearer token; supabase-js sends the anon key as apikey.
   if (!headers.get('authorization') && headers.get('apikey')) headers.set('authorization', `Bearer ${headers.get('apikey')}`);
 
+  const safe = req.method === 'GET' || req.method === 'HEAD';
+  const body = safe ? undefined : await req.arrayBuffer();
+  const send = () => fetch(target, { method: req.method, headers, body, redirect: 'manual' });
+
   try {
-    const upstream = await fetch(target, {
-      method: req.method,
-      headers,
-      body: req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer(),
-      redirect: 'manual',
-    });
+    let upstream: Response;
+    try {
+      upstream = await send();
+    } catch (err) {
+      // A pooled keep-alive connection the upstream already closed. Like Kong,
+      // retry once, but only for requests that are safe to repeat.
+      if (!safe) throw err;
+      console.error(`gateway: retrying ${req.method} ${url.pathname} after ${String(err)}`);
+      upstream = await send();
+    }
     const out = new Headers(upstream.headers);
     for (const [k, v] of Object.entries(cors)) out.set(k, v);
     return new Response(upstream.body, { status: upstream.status, headers: out });
   } catch (err) {
+    console.error(`gateway: ${req.method} ${url.pathname} -> ${String(err)}`);
     return new Response(JSON.stringify({ message: 'upstream unavailable', detail: String(err) }), { status: 502, headers: cors });
   }
 });

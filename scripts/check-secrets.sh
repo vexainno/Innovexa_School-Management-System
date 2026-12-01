@@ -8,7 +8,7 @@ patterns=(
   'sb_secret_[A-Za-z0-9_-]{20,}'                         # Supabase secret keys
   'service_role["'"'"' ]*[:=]'                            # service-role assignments
   'eyJhbGciOi[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]*cm9sZSI6InNlcnZpY2Vfcm9sZS' # JWT with role=service_role
-  'SUPABASE_SERVICE_ROLE_KEY *= *[^ $(]'                 # literal service key values
+  'SUPABASE_SERVICE_ROLE_KEY *= *["'"'"']?[A-Za-z0-9_.-]{20,}' # literal service key values (not $VAR or $(cmd))
   'postgres(ql)?://[^:@/ ]+:[^@/ ]+@[^ ]*supabase\.(co|com)' # remote DB connection strings with password
   '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
   'sk_live_[A-Za-z0-9]{16,}'                             # live payment keys

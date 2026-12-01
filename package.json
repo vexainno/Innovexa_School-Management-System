@@ -10,7 +10,12 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "db:test": "bash scripts/db-test.sh",
-    "check:secrets": "bash scripts/check-secrets.sh"
+    "check:secrets": "bash scripts/check-secrets.sh",
+    "test:unit": "node --test \"src/**/*.test.ts\"",
+    "test:integration": "node scripts/integration/auth-lifecycle.mjs",
+    "test:e2e": "node scripts/e2e/live.e2e.mjs && node scripts/e2e/demo.e2e.mjs",
+    "test": "npm run test:unit && npm run db:test",
+    "stack:offline": "bash scripts/offline-stack/start.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

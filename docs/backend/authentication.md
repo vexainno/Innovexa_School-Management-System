@@ -48,9 +48,10 @@ Every failure returns the same message, so the endpoint does not reveal which st
 5. **Guardian self-service sign-up is not supported.** Guardians are invited after the school verifies the relationship. This is deliberate.
 6. **Email delivery is not configured.** Invitations return a code for staff to hand over; nothing is emailed. An SMTP or email provider can be added per school later.
 
-## Frontend integration (next stage)
+## Frontend integration
 
 - Staff and guardians: `supabase.auth.signInWithPassword({ email, password })`.
 - Students: `POST /functions/v1/student-sign-in`, then `supabase.auth.setSession(tokens)`.
-- After sign-in: `rpc('get_my_access')` returns the profile, roles, effective permissions, linked records and enabled modules. Use it to replace the role/permission maps in `src/services/authorization.ts` and the simulated login in `src/services/authService.ts`. Route guards remain UX only.
+- After sign-in: `rpc('get_my_access')` returns the profile, roles, effective permissions, linked records and enabled modules (`src/features/auth`). Navigation and buttons follow it; route guards remain UX only.
+- Implemented in `src/context/AuthContext.tsx` (sessions, workspace choice, disabled/invited handling) and covered by `scripts/e2e/live.e2e.mjs`.
 - Only the project URL and the **publishable (anon) key** go into the frontend (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). The service-role key exists only as an Edge Function secret.

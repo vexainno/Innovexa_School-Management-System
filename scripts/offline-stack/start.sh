@@ -82,7 +82,7 @@ docker run -d --name innosysedu_gateway --network "$NET" -p 54321:8000 \
   -e SUPABASE_URL=http://innosysedu_gateway:8000 \
   -e SUPABASE_ANON_KEY="$(key ANON_KEY)" \
   -e SUPABASE_SERVICE_ROLE_KEY="$(key SERVICE_ROLE_KEY)" \
-  -e ALLOWED_ORIGINS="http://localhost:5173,http://127.0.0.1:5173" \
+  -e ALLOWED_ORIGINS="http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://127.0.0.1:4179" \
   "$EDGE_IMAGE" start --main-service /gateway --port 8000 >/dev/null
 
 for i in $(seq 1 120); do
