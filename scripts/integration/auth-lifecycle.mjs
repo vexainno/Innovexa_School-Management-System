@@ -43,6 +43,9 @@ const registrar = await staffToken('registrar@dev.invalid');
 const teacher = await staffToken('teacher1@dev.invalid');
 check(registrar && teacher, 'staff sign in with email and password');
 
+const signup = await call('/auth/v1/signup', { body: { email: `self-${Date.now()}@example.org`, password: 'Self-signup-pass9', data: { account_type: 'staff' } } });
+check(signup.status >= 400 && !signup.json?.access_token, 'public self-registration is refused by Auth (and the database would give such a login no access)', signup);
+
 const bad = await call('/auth/v1/token?grant_type=password', { body: { email: 'registrar@dev.invalid', password: 'wrong-password-1' } });
 check(bad.status === 400, 'wrong staff password is rejected', bad);
 

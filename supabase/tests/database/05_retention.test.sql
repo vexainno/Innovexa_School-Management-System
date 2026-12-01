@@ -77,6 +77,11 @@ insert into public.teaching_assignments (academic_year_id, class_section_id, sub
   (tests.uid('y1'), tests.uid('sec_b'), tests.uid('eng'),  tests.uid('st_b'));
 -- =========================== end fixture ===================================
 
+-- Independent of earlier runs on this database (all rolled back at the end).
+delete from public.retention_holds;
+delete from public.retention_runs;
+update public.retention_policies set retention_months = null, basis = null, approved_by = null, approved_at = null where not is_technical;
+
 -- s1 (has a login and a verified guardian) withdrew about three years ago.
 update public.students set status = 'withdrawn', left_on = current_date - 1100 where id = tests.uid('s1');
 -- teacher_b's login was disabled long ago; their staff record stays.

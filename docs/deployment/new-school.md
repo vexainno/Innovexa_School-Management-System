@@ -54,15 +54,18 @@ The first account cannot be invited through the app because nobody can sign in y
 2. In the **SQL editor** (runs as the project owner), set the account type and grant the administrator role:
 
 ```sql
+-- A user added in the dashboard starts as 'unassigned' (no access). Give it the staff type and name:
 update auth.users
-   set raw_app_meta_data = raw_app_meta_data || '{"account_type":"staff"}'
+   set raw_app_meta_data = raw_app_meta_data || '{"account_type":"staff","display_name":"<Full name>"}'
  where email = '<admin email>';
--- The profile row was created when the user was added; make sure its name is right.
-update public.profiles set display_name = '<Full name>' where id = (select id from auth.users where email = '<admin email>');
+-- Activate it and grant the school administrator role:
+update public.profiles set status = 'active' where id = (select id from auth.users where email = '<admin email>');
 insert into public.user_roles (profile_id, role_id)
 select u.id, r.id from auth.users u, public.roles r
  where u.email = '<admin email>' and r.key = 'school_admin';
 ```
+
+These exact statements are exercised by `supabase/tests/database/07_unassigned_accounts.test.sql`.
 
 3. The administrator signs in, changes the password, and enters the school's configuration and staff through the app. All later accounts are created by invitation.
 

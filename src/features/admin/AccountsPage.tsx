@@ -11,7 +11,7 @@ import {
   type AccountRow, type RoleRow,
 } from '@/services/live/access';
 
-type Filter = 'all' | 'staff' | 'student' | 'guardian' | 'disabled';
+type Filter = 'all' | 'staff' | 'student' | 'guardian' | 'unassigned' | 'disabled';
 const STATUS_TONE = { active: 'success', invited: 'warning', disabled: 'error' } as const;
 
 function RoleDialog({ account, roles, onClose, onDone }: { account: AccountRow | null; roles: RoleRow[]; onClose: () => void; onDone: () => void }) {
@@ -100,8 +100,8 @@ export function AccountsPage() {
     <div className="space-y-6">
       <Header title="User accounts" subtitle="Everyone who can sign in. Accounts are created from staff, student and guardian records." />
       <Card>
-        <Tabs<Filter> value={filter} onChange={setFilter} tabs={(['all', 'staff', 'student', 'guardian', 'disabled'] as Filter[]).map((f) => ({
-          id: f, label: ({ all: 'All', staff: 'Staff', student: 'Students', guardian: 'Guardians', disabled: 'Disabled' } as const)[f], count: counts(f),
+        <Tabs<Filter> value={filter} onChange={setFilter} tabs={(['all', 'staff', 'student', 'guardian', 'unassigned', 'disabled'] as Filter[]).map((f) => ({
+          id: f, label: ({ all: 'All', staff: 'Staff', student: 'Students', guardian: 'Guardians', unassigned: 'Not issued by school', disabled: 'Disabled' } as const)[f], count: counts(f),
         }))} />
         <div className="mb-4 max-w-sm"><SearchBox value={search} onChange={setSearch} placeholder="Search by name" /></div>
         <FormFeedback error={revoke.error ?? enable.error ?? code.error} />
@@ -113,7 +113,9 @@ export function AccountsPage() {
                 return (
                   <tr key={a.id}>
                     <td className="font-medium text-navy-900">{a.display_name}{self && <span className="text-xs text-navy-400"> (you)</span>}</td>
-                    <td className="capitalize">{a.account_type}</td>
+                    <td className="capitalize">{a.account_type === 'unassigned'
+                      ? <span title="Created outside the school's invitation process. It has no access and cannot be activated; disable it."><Pill tone="error">Not issued by school</Pill></span>
+                      : a.account_type}</td>
                     <td><Pill tone={STATUS_TONE[a.status]}>{a.status}</Pill>{a.disabled_reason && <span className="block text-xs text-navy-400 mt-1">{a.disabled_reason}</span>}</td>
                     <td>
                       <div className="flex flex-wrap gap-1">

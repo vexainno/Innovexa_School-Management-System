@@ -37,3 +37,10 @@ test('permissions require an active account', () => {
   assert.equal(hasPermission({ ...a, profile: { ...a.profile, status: 'disabled' } }, 'gradebook.approve'), false);
   assert.equal(hasPermission(null, 'gradebook.approve'), false);
 });
+
+test('a login not issued by the school parses as unassigned and gets nothing', () => {
+  const a = parseAccess({ ...payload, profile: { id: 'x', display_name: 'New user', account_type: 'unassigned', status: 'invited' }, roles: [], permissions: [] });
+  assert.equal(a.profile.accountType, 'unassigned');
+  assert.deepEqual(workspacesFor(a), []);
+  assert.equal(hasPermission(a, 'student.view_all'), false);
+});

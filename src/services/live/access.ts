@@ -5,7 +5,8 @@ import { unwrap } from '@/lib/errors';
 export interface AccountRow {
   id: string;
   display_name: string;
-  account_type: 'staff' | 'student' | 'guardian';
+  /** 'unassigned': a login not issued by the school (e.g. self-registration); it has no access. */
+  account_type: 'staff' | 'student' | 'guardian' | 'unassigned';
   status: 'invited' | 'active' | 'disabled';
   disabled_reason: string | null;
   created_at: string;

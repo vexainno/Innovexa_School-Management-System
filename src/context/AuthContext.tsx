@@ -113,7 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await live.signOut();
         setAccess(null);
         setStatus('signed_out');
-        const message = a.profile.status === 'disabled'
+        const message = a.profile.accountType === 'unassigned'
+          ? 'This login was not created by the school and has no access. Please contact the school office.'
+          : a.profile.status === 'disabled'
           ? 'This account is disabled. Please contact the school office.'
           : 'This account has not been activated yet. Use “Activate your account” with the code from your school.';
         setNotice(message);

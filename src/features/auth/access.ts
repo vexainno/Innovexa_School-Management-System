@@ -6,7 +6,8 @@
  */
 import type { Role } from '../../types';
 
-export type AccountType = 'staff' | 'student' | 'guardian';
+/** 'unassigned': a login not issued by the school; it is never active and has no access. */
+export type AccountType = 'staff' | 'student' | 'guardian' | 'unassigned';
 
 export interface Access {
   profile: { id: string; displayName: string; accountType: AccountType; status: 'invited' | 'active' | 'disabled' };
@@ -42,7 +43,7 @@ export function parseAccess(raw: unknown): Access {
   const p = r.profile as Record<string, unknown> | undefined;
   const type = p?.account_type;
   const status = p?.status;
-  if (!p || !str(p.id) || (type !== 'staff' && type !== 'student' && type !== 'guardian')
+  if (!p || !str(p.id) || (type !== 'staff' && type !== 'student' && type !== 'guardian' && type !== 'unassigned')
       || (status !== 'invited' && status !== 'active' && status !== 'disabled')) {
     throw new Error('Invalid access payload');
   }
