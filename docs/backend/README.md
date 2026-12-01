@@ -53,6 +53,7 @@ This is a foundation, not a production-ready backend.
 | `…1300_service_role_grants` | Explicit DML for `service_role` (Supabase no longer grants API roles DML by default) |
 | `…1400_profile_metadata_sync` | Applies app_metadata written after user creation to unclaimed profiles only |
 | `…1500_auth_email_hook` | Send Email hook: every Auth email is suppressed and audited (school-managed activation/recovery) |
+| `…1700_academic_structure_rules` | Closed academic years are read-only (terms, sections, assignments, timetables); staff who left cannot be assigned; `copy_class_sections` |
 | `…1600_data_retention` | Retention policies (unconfigured by default), legal holds, previewed runs, de-identification, field-level audit redaction, login tombstones, run history ([design](data-retention.md)) |
 
 ### Design rules the schema follows
@@ -106,6 +107,7 @@ supabase start -x kong,postgrest,studio,imgproxy,mailpit,postgres-meta,vector,lo
 - `01_structure` — RLS on every table, no anon privileges, only branding callable anonymously, service-role-only functions, `search_path` pinned, status columns not writable, audit append-only.
 - `02_access_isolation` — allowed **and** denied reads/writes for anon, student, verified/unverified guardian, teacher, registrar, admin, counselor, disabled account.
 - `04_storage` — only `branding` is public, every bucket has size/type limits, student/guardian/teacher/registrar/staff document access, uploads must target an existing record, report cards and submissions closed to students for now.
+- `06_academic_structure` — structure permissions, unique codes, in-use grade levels, closed-year protection, staff who left, copying sections (idempotent).
 - `05_retention` — unauthorized hold/retention management, holds by number, hold exclusion, preview/run mismatch, idempotent reruns, leftover files and failed file steps, de-identification, tombstones, audit integrity (nothing deleted, personal values redacted), audit-log and disabled-account categories.
 - `03_workflows` — enrollment, guardian verification/revocation, role assignment (escalation, self-grant, account type), delegation, timetable publishing and freezing, year activation, settings validation, activation codes (single use, lockout), sign-in throttle, account disabling with session revocation.
 

@@ -91,7 +91,7 @@ and removes the sample-store code it replaces.
 | ✅ 1 | Foundation: schema, RLS, auth, storage | — | done |
 | ✅ 2 | Live authentication + school administration | 1 | done |
 | ✅ 2b | Data retention, legal holds, Auth email suppression | 2 | done; periods await the school's records policy |
-| 3 | Academic structure UI: grade levels, class sections, subjects, rooms, teaching assignments | 2 | tables exist; screens to connect (academic officer workspace) |
+| ✅ 3 | Academic structure: grade levels, subjects, rooms, class sections (per year, copy from an earlier year), teaching assignments; closed years read-only | 2 | done |
 | 4 | Student records: registration, guardians and verification, enrollment, promotion, transfers, withdrawals, bulk import | 3 | registrar workspace; `bulk-import` Edge Function |
 | 5 | Timetable builder on `timetable_versions/slots` | 3 | VP workspace |
 | 6 | Student attendance (daily and per-period) and staff attendance | 4, 5 | new tables + RPC `submit_attendance`; teacher/VP/dean screens; parent/student views |

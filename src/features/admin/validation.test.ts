@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { confirmsCount, parseRetentionPolicy, passwordProblem, validateDateRange, validateProfile, validateStaff, validateTermInYear } from './validation.ts';
+import {
+  confirmsCount, parseRetentionPolicy, passwordProblem, validateCatalogItem, validateDateRange, validateProfile, validateSection, validateStaff, validateTermInYear,
+} from './validation.ts';
 
 test('school profile requires a name and ISO codes', () => {
   const ok = { name: 'School', currency_code: 'USD', country_code: 'LR', email: 'office@school.org' };
@@ -56,4 +58,21 @@ test('a run is confirmed only by the exact previewed count', () => {
   assert.equal(confirmsCount('4', 3), false);
   assert.equal(confirmsCount('', 0), false);
   assert.equal(confirmsCount('three', 3), false);
+});
+
+test('catalogue items need a code and name; grade order and room capacity are whole numbers', () => {
+  assert.equal(validateCatalogItem('subjects', { code: 'MATH', name: 'Mathematics' }), null);
+  assert.match(validateCatalogItem('subjects', { code: ' ', name: 'Mathematics' })!, /code/);
+  assert.match(validateCatalogItem('subjects', { code: 'X'.repeat(21), name: 'M' })!, /20 characters/);
+  assert.equal(validateCatalogItem('grade_levels', { code: 'G1', name: 'Grade 1', sort_order: '3' }), null);
+  assert.match(validateCatalogItem('grade_levels', { code: 'G1', name: 'Grade 1', sort_order: 'first' })!, /Order/);
+  assert.equal(validateCatalogItem('rooms', { code: 'R1', name: 'Room 1', capacity: '' }), null);
+  assert.match(validateCatalogItem('rooms', { code: 'R1', name: 'Room 1', capacity: '0' })!, /Capacity/);
+});
+
+test('sections need a grade and a name', () => {
+  assert.equal(validateSection({ grade_level_id: 'g', name: 'A', capacity: '' }), null);
+  assert.match(validateSection({ grade_level_id: '', name: 'A', capacity: '' })!, /grade/);
+  assert.match(validateSection({ grade_level_id: 'g', name: ' ', capacity: '' })!, /section name/);
+  assert.match(validateSection({ grade_level_id: 'g', name: 'A', capacity: '-2' })!, /Capacity/);
 });

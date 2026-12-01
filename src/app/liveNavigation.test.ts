@@ -12,6 +12,9 @@ const pages = (role: Parameters<typeof liveNav>[0], a: Access) => liveNav(role, 
 test('school administrators see configuration and access pages', () => {
   const admin = access('staff', ['school.configure', 'users.manage', 'roles.manage', 'audit.view', 'academic_year.manage', 'staff.manage', 'retention.manage']);
   assert.deepEqual(pages('school_admin', admin), ['dashboard', 'staff', 'school-settings', 'academic-years', 'accounts', 'roles', 'audit', 'retention', 'account']);
+  const withAcademics = access('staff', ['academic_structure.manage', 'teaching_assignment.manage']);
+  assert.deepEqual(pages('academic_officer', withAcademics), ['dashboard', 'academic-structure', 'class-sections', 'teaching-assignments', 'account']);
+  assert.deepEqual(pages('vice_principal', access('staff', ['teaching_assignment.manage'])), ['dashboard', 'teaching-assignments', 'account']);
   assert.equal(isLivePageAllowed('retention', 'principal', access('staff', ['audit.view'])), false);
 });
 

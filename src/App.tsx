@@ -42,6 +42,7 @@ const admin: Loader = () => import('@/features/admin');
 const people: Loader = () => import('@/features/people/StudentDirectory');
 const myAccount: Loader = () => import('@/features/account/MyAccount');
 const home: Loader = () => import('@/features/home/LiveHome');
+const academics: Loader = () => import('@/features/academics');
 const liveState: Loader = () => import('@/components/live/AsyncState');
 const teacher: Loader = () => import('@/portals/teacher');
 const student: Loader = () => import('@/portals/student');
@@ -241,6 +242,9 @@ const LIVE_ROUTES: Record<LivePageKey, Page> = {
   roles: L(admin, 'ad', 'RolesPage'),
   audit: L(admin, 'ad', 'AuditPage'),
   retention: L(admin, 'ad', 'RetentionPage'),
+  'academic-structure': L(academics, 'ac', 'StructureCatalogPage'),
+  'class-sections': L(academics, 'ac', 'ClassSectionsPage'),
+  'teaching-assignments': L(academics, 'ac', 'TeachingAssignmentsPage'),
   account: L(myAccount, 'ma', 'MyAccount'),
 };
 const ADMIN_HOME = L(admin, 'ad', 'AdminOverview');

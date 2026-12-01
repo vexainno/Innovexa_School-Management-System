@@ -65,3 +65,22 @@ export function parseRetentionPolicy(months: string, basis: string): { months: n
 export function confirmsCount(typed: string, due: number): boolean {
   return typed.trim() !== '' && /^\d+$/.test(typed.trim()) && Number(typed.trim()) === due;
 }
+
+/** Shared checks for grade levels, subjects and rooms. Returns the first problem, or null. */
+export function validateCatalogItem(kind: 'grade_levels' | 'subjects' | 'rooms', f: Record<string, string>): string | null {
+  if (!f.code?.trim()) return 'Enter a code.';
+  if (f.code.trim().length > 20) return 'Keep the code to 20 characters or fewer.';
+  if (!f.name?.trim()) return 'Enter a name.';
+  if (kind === 'grade_levels' && !/^\d{1,3}$/.test(f.sort_order?.trim() ?? '')) return 'Order must be a whole number (0–999); it sets the sequence of grades.';
+  if (kind === 'rooms' && f.capacity?.trim() && (!/^\d+$/.test(f.capacity.trim()) || Number(f.capacity) < 1)) return 'Capacity must be a positive whole number.';
+  return null;
+}
+
+/** Class section form. */
+export function validateSection(f: { grade_level_id: string; name: string; capacity: string }): string | null {
+  if (!f.grade_level_id) return 'Choose the grade level.';
+  if (!f.name.trim()) return 'Enter the section name, for example A.';
+  if (f.name.trim().length > 30) return 'Keep the section name to 30 characters or fewer.';
+  if (f.capacity.trim() && (!/^\d+$/.test(f.capacity.trim()) || Number(f.capacity) < 1)) return 'Capacity must be a positive whole number.';
+  return null;
+}

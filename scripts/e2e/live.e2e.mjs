@@ -226,6 +226,68 @@ try {
     await page.waitFor('!document.querySelector("[role=dialog]") && [...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students"))?.innerText.includes("Not configured")', { message: 'cleared' });
   });
 
+  // ------------------------------------------------------------ academic structure
+  const subjectCode = `E2E${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  const teacherSeesDev2 = async () => {
+    const t = await tokenFor('teacher1@dev.invalid');
+    const r = await api('/rest/v1/students?select=student_no', t, undefined, 'GET');
+    return Array.isArray(r.json) && r.json.some((s) => s.student_no === 'DEV-0002');
+  };
+
+  await step('administrator adds a subject (validated) through the structure screen', async () => {
+    await goTo('#/academic-structure', 'Grade levels, subjects and rooms');
+    await page.click('Subjects');
+    await page.waitFor('document.querySelector("main")?.innerText.includes("New subject")');
+    await page.click('New subject');
+    await page.waitFor('document.querySelector("[role=dialog] input")');
+    await page.click('Save');
+    await page.waitFor('document.querySelector("[role=dialog] [role=alert]")?.innerText.includes("code")', { message: 'validation' });
+    await page.evaluate('document.querySelectorAll("[role=dialog] input").forEach((el, i) => { el.dataset.e2e = "f" + i; })');
+    await page.fill('[data-e2e=f0]', subjectCode);
+    await page.fill('[data-e2e=f1]', `E2E Subject ${subjectCode}`);
+    await page.click('Save');
+    await page.waitFor(`!document.querySelector("[role=dialog]") && document.querySelector("main").innerText.includes(${JSON.stringify(subjectCode)})`, { message: 'subject listed' });
+  });
+
+  await step('a grade level in use cannot be deleted (clear message, nothing removed)', async () => {
+    await page.click('Grade levels');
+    await page.waitFor('document.querySelector("main")?.innerText.includes("Grade 1")');
+    await page.click('button[aria-label="Delete Grade 1"]');
+    await page.waitFor('document.querySelector("main [role=alert]")?.innerText.includes("Mark it inactive")', { message: 'in-use message' });
+    assert((await page.text('main')).includes('Grade 1'), 'grade level must remain');
+  });
+
+  await step('administrator assigns a teacher; the database then lets that teacher see the class', async () => {
+    assert(!(await teacherSeesDev2()), 'precondition: teacher 1 does not teach section B');
+    await goTo('#/teaching-assignments', 'Teaching assignments');
+    await page.waitFor('document.querySelectorAll("main tbody tr").length > 0', { message: 'assignments listed' });
+    await page.click('Assign teacher');
+    await page.waitFor('document.querySelectorAll("[role=dialog] select").length === 4', { message: 'assign dialog' });
+    await page.evaluate(`(() => {
+      const [section, subject, teacher] = document.querySelectorAll('[role=dialog] select');
+      section.dataset.e2e = 'sec'; subject.dataset.e2e = 'sub'; teacher.dataset.e2e = 'tea';
+      return true; })()`);
+    const pick = (sel, text) => page.evaluate(`(() => { const s = document.querySelector('${sel}'); const o = [...s.options].find((x) => x.text.includes(${JSON.stringify(text)})); return o ? o.value : ''; })()`);
+    await page.fill('[data-e2e=sec]', await pick('[data-e2e=sec]', 'Grade 1 B'));
+    await page.fill('[data-e2e=sub]', await pick('[data-e2e=sub]', subjectCode));
+    await page.fill('[data-e2e=tea]', await pick('[data-e2e=tea]', 'Teacher One'));
+    await page.click('Assign');
+    await page.waitFor(`!document.querySelector("[role=dialog]") && document.querySelector("main").innerText.includes(${JSON.stringify(`E2E Subject ${subjectCode}`)})`, { message: 'assignment listed' });
+    assert(await teacherSeesDev2(), 'teacher 1 should now see DEV-0002 (section B)');
+  });
+
+  await step('removing the assignment takes the access away again', async () => {
+    await page.click(`button[aria-label="Remove Dev from E2E Subject ${subjectCode}"]`);
+    await page.waitFor(`!document.querySelector("main").innerText.includes(${JSON.stringify(`E2E Subject ${subjectCode}`)})`, { message: 'assignment removed' });
+    assert(!(await teacherSeesDev2()), 'teacher 1 must no longer see DEV-0002');
+  });
+
+  await step('classes and sections lists the active year\'s sections', async () => {
+    await goTo('#/class-sections', 'Classes and sections');
+    await page.waitFor('document.querySelector("main")?.innerText.includes("Grade 1 A") && document.querySelector("main").innerText.includes("Grade 1 B")', { message: 'sections' });
+    await page.screenshot(join(SHOTS, '07-sections.png'));
+  });
+
   await step('administrator signs out', signOut);
 
   await step('teacher sees only their own students and no administration', async () => {
