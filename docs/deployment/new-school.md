@@ -8,7 +8,7 @@ Each school gets its **own** Supabase project and its **own** Vercel project, bu
 |---|---|---|---|
 | Local | `supabase start` (Docker) | `npm run dev` | `supabase/seed/dev.sql` (synthetic) |
 | Demo | separate project | separate deployment | demo accounts and synthetic data only |
-| Staging (per school, recommended) | separate project | preview/staging deployment | synthetic test data only |
+| Staging (optional) | separate project | preview deployment | synthetic test data only |
 | Production (per school) | the school's project | the school's deployment | real school records only |
 
 Never copy production records into local, demo or staging. Never put demo accounts into a production project.
@@ -81,7 +81,7 @@ Build command `npm run build`, output directory `dist`.
 ## Updating a school
 
 1. Merge to `main` after CI passes (typecheck, lint, build, database tests).
-2. Apply to **staging first**: `supabase link` to staging → `supabase db push` → `supabase functions deploy` → smoke-test.
+2. Release through `docs/deployment/production-release.md` (plan → owner approval → apply → smoke test). Where a school also runs a staging project, release there first.
 3. Repeat for each school's production project during a quiet period. Vercel redeploys the frontend from `main`.
 
 Because every school runs the same migrations, schools stay on the same schema version; school differences live in data (settings, roles, grade levels…), not in code.

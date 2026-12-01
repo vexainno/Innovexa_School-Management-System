@@ -99,7 +99,7 @@ supabase start -x kong,postgrest,studio,imgproxy,mailpit,postgres-meta,vector,lo
 2. Write the change. Keep one domain per migration; add RLS, grants and tests in the same change.
 3. `supabase db reset` → `scripts/db-test.sh` (or `supabase test db`). Both must pass.
 4. Commit. **Never edit a migration that has been applied to any remote project**; add a new one.
-5. Remote projects are migrated only through the deployment runbook (`supabase db push` against the linked project, staging first). `db push` never runs the seed.
+5. Remote projects are migrated only through the deployment runbook (`scripts/hosted/release.mjs`, owner-approved; see `docs/deployment/production-release.md`). `db push` never runs the seed.
 
 ## Testing
 

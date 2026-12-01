@@ -1,0 +1,9 @@
+{
+  "$comment": "Hosted Supabase project of this school deployment. Project refs are identifiers, not secrets. The hosted project is LIVE: development tooling may only read it (scripts/hosted/inspect.mjs). Changes reach it only through scripts/hosted/release.mjs with the owner's explicit approval for that release (docs/deployment/production-release.md). Only a production build (VITE_APP_ENV=production) may point the browser app at it. All development and automated tests use local Supabase.",
+  "staging": {
+    "ref": null
+  },
+  "protected": [
+    { "ref": "dbrekedwehjqbikfbhhy", "role": "production" }
+  ]
+}

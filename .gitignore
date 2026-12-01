@@ -22,3 +22,6 @@ dist-ssr
 *.sw?
 .env
 .config_json/
+
+# Local operator state for hosted tooling (inspection reports, approvals). Never commit.
+.innosys/

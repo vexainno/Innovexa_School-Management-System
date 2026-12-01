@@ -6,7 +6,7 @@ Audience: engineers working on InnosysEdu. Last updated 2026-12-01.
 
 One codebase → per school: one Vercel project + one Supabase project. No shared database, no tenant column, no
 cross-school administrator. Schools differ by **data** (settings, roles, grade levels, terms…), never by code.
-Environments per school: local (Docker, synthetic seed) · staging (synthetic) · production (school-owned).
+Environments for this school: **local** (Docker, synthetic seed: all development and automated tests) and the school's **hosted project** `dbrekedwehjqbikfbhhy` (live; read-only inspection, owner-approved releases only — `docs/deployment/production-release.md`). The owner decided on 2026-12-01 not to run a hosted staging project; the tooling supports adding one later (`supabase/environments.json`).
 A separate demo deployment uses its own Supabase project with synthetic data.
 
 ## 2. Current state (verified in code, not from earlier summaries)
@@ -103,16 +103,15 @@ and removes the sample-store code it replaces.
 | 12 | Library | 4 | |
 | 13 | Announcements, notifications (in-app), parent-teacher messaging (setting-gated), admissions register | 4 | email/SMS only after a provider is authorized |
 | 14 | Dashboards and reports on real data | 6–13 | |
-| 15 | Retention and deletion policies, backup/restore drill, staging deployment, production readiness review | all | includes self-hosting the web fonts (they already load without blocking start-up; self-hosting removes the external request entirely) |
+| 15 | Backup/restore drill, first release to the hosted project, production readiness review | all | includes self-hosting the web fonts (they already load without blocking start-up; self-hosting removes the external request entirely) |
 
 Not before explicit authorization: real payment processing, live email/SMS, public online admissions, production
 infrastructure that costs money.
 
 ## 5. Open items requiring the product owner
 
-- Create the Supabase and Vercel accounts/projects for staging (see `docs/deployment/new-school.md`); no secrets in chat.
 - Confirm: accept the internal student email inside the access token (docs/backend/authentication.md, limitation 1).
 - First school's configuration: grade levels, terms, subjects, grading scale and weights, fee categories, attendance mode.
 - Retention periods and their basis for each personal-data category (screen ready: Administration → Data Retention).
-- Create the staging Supabase project (separate from production `dbrekedwehjqbikfbhhy`, which stays untouched until an authorized release).
+- Log the Supabase CLI into the account that owns `dbrekedwehjqbikfbhhy` so the read-only inspection can run (`npm run hosted:inspect`).
 - Optional: approve Auth CAPTCHA (Cloudflare Turnstile) to close the magic-link existence check (docs/backend/authentication.md, limitation 2).

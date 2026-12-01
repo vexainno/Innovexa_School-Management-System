@@ -27,9 +27,22 @@ export interface AppConfig {
 
 type Env = Record<string, string | boolean | undefined>;
 
+/** Hosted projects of this deployment (supabase/environments.json, injected at build time). */
+export interface EnvironmentRegistry {
+  staging: { ref: string | null };
+  protected: { ref: string; role: string }[];
+}
+const EMPTY_REGISTRY: EnvironmentRegistry = { staging: { ref: null }, protected: [] };
+
+/** `abcd` for https://abcd.supabase.co; null for local or custom URLs. */
+export function projectRefOf(url: string): string | null {
+  const m = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/i.exec(url.trim());
+  return m ? m[1].toLowerCase() : null;
+}
+
 const ENVS: AppEnv[] = ['local', 'demo', 'staging', 'production'];
 
-export function resolveConfig(env: Env): AppConfig {
+export function resolveConfig(env: Env, registry: EnvironmentRegistry = EMPTY_REGISTRY): AppConfig {
   const str = (k: string) => (typeof env[k] === 'string' ? (env[k] as string).trim() : '');
   const declared = str('VITE_APP_ENV') as AppEnv;
   const appEnv: AppEnv = ENVS.includes(declared) ? declared : env.PROD === true ? 'production' : 'local';
@@ -49,6 +62,19 @@ export function resolveConfig(env: Env): AppConfig {
     }
     if (looksLikeSecretKey(supabaseAnonKey)) {
       return { ...base, mode: 'live', problem: 'A secret (service role) key was configured in the browser build. Use the publishable / anon key.' };
+    }
+    // Environment isolation: only a production build may use a protected (production) project,
+    // and a production build may use nothing else. A staging build must use the registered staging project.
+    const ref = projectRefOf(supabaseUrl);
+    const isProtected = !!ref && registry.protected.some((p) => p.ref === ref);
+    if (isProtected && appEnv !== 'production') {
+      return { ...base, mode: 'live', problem: `This ${appEnv} build points at a protected production project. Use the local or staging project.` };
+    }
+    if (appEnv === 'production' && !isProtected) {
+      return { ...base, mode: 'live', problem: 'A production build must use a registered production project (supabase/environments.json).' };
+    }
+    if (appEnv === 'staging' && (!registry.staging.ref || ref !== registry.staging.ref)) {
+      return { ...base, mode: 'live', problem: 'A staging build must use the registered staging project (supabase/environments.json).' };
     }
     return { ...base, mode: 'live', problem: null };
   }
@@ -72,5 +98,8 @@ export function looksLikeSecretKey(key: string): boolean {
   }
 }
 
-export const config: AppConfig = resolveConfig((import.meta.env ?? {}) as unknown as Env);
+declare const __INNOSYS_ENVIRONMENTS__: EnvironmentRegistry | undefined;
+const registry = typeof __INNOSYS_ENVIRONMENTS__ !== 'undefined' ? __INNOSYS_ENVIRONMENTS__ : EMPTY_REGISTRY;
+
+export const config: AppConfig = resolveConfig((import.meta.env ?? {}) as unknown as Env, registry);
 export const isLive = config.mode === 'live';
