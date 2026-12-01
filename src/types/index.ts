@@ -8,7 +8,7 @@ export type Role =
   | 'counselor'
   | 'finance'
   | 'librarian'
-  | 'super_admin'
+  | 'school_admin'
   | 'student'
   | 'parent';
 
@@ -39,7 +39,7 @@ export type PermissionKey =
   | 'gradebook.review' | 'gradebook.approve' | 'results.process' | 'results.publish'
   | 'timetable.manage' | 'student.register' | 'guardian.verify'
   | 'finance.manage' | 'finance.approve_adjustment' | 'counseling.manage'
-  | 'discipline.manage' | 'library.manage' | 'platform.manage_schools'
+  | 'discipline.manage' | 'library.manage'
   | 'school.configure' | 'attendance.record';
 
 export interface User {

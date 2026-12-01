@@ -4,7 +4,10 @@ import { AppLayout } from '@/components/AppLayout';
 import { LoginPage } from '@/components/LoginPage';
 import { ROLE_NAV, SHARED_PAGES } from '@/config/navigation';
 import type { Role } from '@/types';
-import type { PageProps } from '@/portals/shared';
+import type { PageProps } from '@/lib/format';
+import { config } from '@/app/config';
+import { isLivePageAllowed, type LivePageKey } from '@/app/liveNavigation';
+import { NoAccessScreen, ConfigProblemScreen, SessionLoading } from '@/components/StatusScreens';
 
 type Page = ComponentType<PageProps>;
 type Loader = () => Promise<Record<string, unknown>>;
@@ -35,7 +38,11 @@ const finance: Loader = () => import('@/portals/finance');
 const parent: Loader = () => import('@/portals/parent');
 const dean: Loader = () => import('@/portals/dean');
 const librarian: Loader = () => import('@/portals/librarian');
-const platform: Loader = () => import('@/portals/platform');
+const admin: Loader = () => import('@/features/admin');
+const people: Loader = () => import('@/features/people/StudentDirectory');
+const myAccount: Loader = () => import('@/features/account/MyAccount');
+const home: Loader = () => import('@/features/home/LiveHome');
+const liveState: Loader = () => import('@/components/live/AsyncState');
 const teacher: Loader = () => import('@/portals/teacher');
 const student: Loader = () => import('@/portals/student');
 const oldTeacher: Loader = () => import('@/pages/TeacherCounselorPages');
@@ -170,21 +177,9 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     'library-accounts': L(librarian, 'l', 'LibraryAccounts'),
     reports: L(librarian, 'l', 'LibraryReports'),
   },
-  super_admin: {
-    dashboard: L(platform, 'pl', 'PlatformOverview'),
-    schools: L(platform, 'pl', 'SchoolManagement'),
-    'create-school': L(platform, 'pl', 'CreateSchool'),
-    configurations: L(platform, 'pl', 'SchoolConfigurations'),
-    subscriptions: L(platform, 'pl', 'Subscriptions'),
-    'platform-users': L(platform, 'pl', 'PlatformUsers'),
-    roles: L(platform, 'pl', 'SystemRoles'),
-    analytics: L(platform, 'pl', 'PlatformAnalytics'),
-    monitoring: L(platform, 'pl', 'SystemMonitoring'),
-    storage: L(platform, 'pl', 'StorageManagement'),
-    backups: L(platform, 'pl', 'BackupManagement'),
-    audit: L(platform, 'pl', 'AuditLogs'),
-    'platform-settings': L(platform, 'pl', 'PlatformSettings'),
-    support: L(platform, 'pl', 'SupportMaintenance'),
+  // Administration works only against the school database (live mode).
+  school_admin: {
+    dashboard: L(liveState, 'ls', 'ModuleNotConnected', { title: 'Administration needs the school database' }),
   },
   teacher: {
     dashboard: L(oldTeacher, 'ot', 'TeacherDashboard'),
@@ -235,6 +230,20 @@ const ROUTES: Record<Role, Record<string, Page>> = {
   },
 };
 
+/** Live mode: screens backed by the school database. Visibility is decided by app/liveNavigation. */
+const LIVE_ROUTES: Record<LivePageKey, Page> = {
+  dashboard: L(home, 'lh', 'LiveHome'),
+  'school-settings': L(admin, 'ad', 'SchoolSettingsPage'),
+  'academic-years': L(admin, 'ad', 'AcademicYearsPage'),
+  staff: L(admin, 'ad', 'StaffPage'),
+  students: L(people, 'pe', 'StudentDirectory'),
+  accounts: L(admin, 'ad', 'AccountsPage'),
+  roles: L(admin, 'ad', 'RolesPage'),
+  audit: L(admin, 'ad', 'AuditPage'),
+  account: L(myAccount, 'ma', 'MyAccount'),
+};
+const ADMIN_HOME = L(admin, 'ad', 'AdminOverview');
+
 /** Older page names still used by a few retained screens. */
 const ALIASES: Partial<Record<Role, Record<string, string>>> = {
   teacher: { assessments: 'online-assessments', resources: 'materials', students: 'student-lists', messages: 'communication' },
@@ -274,8 +283,18 @@ function PageFallback() {
   );
 }
 
+function NotFound({ onNavigate }: { onNavigate: (page: string) => void }) {
+  return (
+    <div className="card p-8 max-w-xl mx-auto" role="alert">
+      <h1 className="text-xl font-semibold text-navy-900">Page not found</h1>
+      <p className="text-sm text-navy-600 mt-2">This page doesn't exist or isn't available for your role.</p>
+      <button type="button" className="btn-primary mt-5" onClick={() => onNavigate('dashboard')}>Go to dashboard</button>
+    </div>
+  );
+}
+
 function AppContent() {
-  const { user } = useAuth();
+  const { user, status, mode, access } = useAuth();
   const [route, setRoute] = useState(readHash);
 
   useEffect(() => {
@@ -284,26 +303,31 @@ function AppContent() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  if (status === 'loading') return <SessionLoading />;
+  if (status === 'no_access') return <NoAccessScreen />;
   if (!user) return <LoginPage />;
 
   const navigate = (page: string) => { window.location.hash = `#/${page}`; };
   const [rawPage, param] = route.split(':');
-  const page = ALIASES[user.role]?.[rawPage] ?? rawPage;
-  const roleRoutes = ROUTES[user.role] ?? {};
-  const allowed = ROLE_NAV[user.role]?.some((i) => i.page === page) || SHARED_PAGES.includes(page);
-  const Current = allowed ? roleRoutes[page] ?? (page === 'notifications' ? NOTIFICATIONS : page === 'calendar' ? CALENDAR : undefined) : undefined;
+  let Current: Page | undefined;
+  let page = rawPage;
+
+  if (mode === 'live') {
+    if (access && isLivePageAllowed(page, user.role, access)) {
+      Current = page === 'dashboard' && user.role === 'school_admin' ? ADMIN_HOME : LIVE_ROUTES[page];
+    }
+  } else {
+    page = ALIASES[user.role]?.[rawPage] ?? rawPage;
+    const roleRoutes = ROUTES[user.role] ?? {};
+    const allowed = ROLE_NAV[user.role]?.some((i) => i.page === page) || SHARED_PAGES.includes(page);
+    Current = allowed ? roleRoutes[page] ?? (page === 'notifications' ? NOTIFICATIONS : page === 'calendar' ? CALENDAR : undefined) : undefined;
+  }
 
   return (
     <AppLayout currentPage={page} onNavigate={navigate}>
       <ErrorBoundary resetKey={route}>
         <Suspense fallback={<PageFallback />}>
-          {Current ? <Current key={route} onNavigate={navigate} param={param} /> : (
-            <div className="card p-8 max-w-xl mx-auto" role="alert">
-              <h1 className="text-xl font-semibold text-navy-900">Page not found</h1>
-              <p className="text-sm text-navy-600 mt-2">This page doesn't exist or isn't available for your role.</p>
-              <button type="button" className="btn-primary mt-5" onClick={() => navigate('dashboard')}>Go to dashboard</button>
-            </div>
-          )}
+          {Current ? <Current key={route} onNavigate={navigate} param={param} /> : <NotFound onNavigate={navigate} />}
         </Suspense>
       </ErrorBoundary>
     </AppLayout>
@@ -311,6 +335,7 @@ function AppContent() {
 }
 
 export default function App() {
+  if (config.problem) return <ConfigProblemScreen message={config.problem} />;
   return (
     <AuthProvider>
       <AppContent />

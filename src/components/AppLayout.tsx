@@ -14,6 +14,8 @@ import { ROLE_NAV, ROLE_TITLES } from '@/config/navigation';
 import { Avatar } from '@/components/ui';
 import { resetDemoData } from '@/services/demoDataService';
 import { actions, fmtDate, notificationsFor, resetSchoolData, useSchool } from '@/store/store';
+import { liveNav } from '@/app/liveNavigation';
+import { useBranding } from '@/features/school/useBranding';
 import type { Role } from '@/types';
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
@@ -27,21 +29,23 @@ const ICONS: Record<string, typeof LayoutDashboard> = {
 };
 
 export function AppLayout({ currentPage, onNavigate, children }: { currentPage: string; onNavigate: (page: string) => void; children: ReactNode }) {
-  const { user, logout, switchDemoAccount } = useAuth();
+  const { user, logout, switchDemoAccount, mode, access, workspaces, switchWorkspace } = useAuth();
   const school = useSchool();
+  const branding = useBranding();
+  const isDemo = mode === 'demo';
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
 
   if (!user) return null;
 
-  const navItems = ROLE_NAV[user.role] || [];
+  const navItems = !isDemo && access ? liveNav(user.role, access) : ROLE_NAV[user.role] || [];
   const roleTitle = ROLE_TITLES[user.role];
-  const notes = notificationsFor(school, user);
+  // Notifications are a demo-store feature until the notifications module is connected.
+  const notes = isDemo ? notificationsFor(school, user) : [];
   const unread = notes.filter((n) => !n.readBy.includes(user.id));
   const base = currentPage.split(':')[0];
   const go = (page: string) => { onNavigate(page); setSidebarOpen(false); };
-  const isPlatform = user.role === 'super_admin';
 
   let lastGroup: string | undefined;
 
@@ -55,7 +59,7 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
             <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shrink-0"><School className="w-6 h-6 text-navy-800" /></div>
             <div>
               <p className="font-display font-bold text-lg leading-tight">InnosysEdu</p>
-              <p className="text-xs text-navy-300">{isPlatform ? 'Innovexa Platform' : school.school.name}</p>
+              <p className="text-xs text-navy-300">{branding.name}</p>
             </div>
           </div>
           <button type="button" onClick={() => setSidebarOpen(false)} className="lg:hidden p-1.5 rounded-lg hover:bg-navy-800" aria-label="Close menu"><X className="w-5 h-5" /></button>
@@ -92,12 +96,13 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
           <div className="flex items-center gap-3 min-w-0">
             <button type="button" onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-navy-100 text-navy-700" aria-label="Open menu"><Menu className="w-5 h-5" /></button>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-navy-800 truncate">{isPlatform ? 'Innovexa Platform Workspace' : school.school.name}</p>
-              <p className="text-xs text-navy-400 truncate">{isPlatform ? 'School deployments and infrastructure' : `${school.school.academicYear} Academic Year${school.school.currentPeriod ? ` · ${school.school.currentPeriod}` : ''}`}</p>
+              <p className="text-sm font-semibold text-navy-800 truncate">{branding.name || 'InnosysEdu'}</p>
+              <p className="text-xs text-navy-400 truncate">{isDemo ? `Sample school (demonstration data) · ${school.school.academicYear}` : roleTitle}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
+            {isDemo && (
             <div className="relative">
               <button type="button" onClick={() => { setBellOpen(!bellOpen); setUserMenuOpen(false); }} className="relative p-2 rounded-lg hover:bg-navy-50 text-navy-600" aria-label={`Notifications (${unread.length} unread)`}>
                 <Bell className="w-5 h-5" />
@@ -127,6 +132,7 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
               )}
             </div>
 
+            )}
             <div className="relative">
               <button type="button" onClick={() => { setUserMenuOpen(!userMenuOpen); setBellOpen(false); }} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-navy-50" aria-label="Account menu">
                 <Avatar name={user.name} color={user.avatarColor} size="sm" />
@@ -144,16 +150,27 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
                       <p className="text-sm font-medium text-navy-800">{user.name}</p>
                       <p className="text-xs text-navy-400">{user.email}</p>
                     </div>
-                    {import.meta.env.DEV && (
+                    {!isDemo && workspaces.length > 1 && (
+                      <div className="px-3 py-3 border-b border-navy-100">
+                        <label className="text-[11px] font-semibold uppercase tracking-wider text-navy-400 mb-2 block" htmlFor="workspace-switch">Workspace</label>
+                        <select id="workspace-switch" value={user.role} onChange={(e) => { switchWorkspace(e.target.value as Role); setUserMenuOpen(false); }} className="input text-xs py-2">
+                          {workspaces.map((w) => <option key={w} value={w}>{ROLE_TITLES[w]}</option>)}
+                        </select>
+                      </div>
+                    )}
+                    {isDemo && import.meta.env.DEV && (
                       <div className="px-3 py-3 border-b border-navy-100">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-navy-400 mb-2">Developer: switch workspace</p>
                         <select aria-label="Switch workspace" value={user.role} onChange={(e) => { switchDemoAccount(e.target.value as Role); setUserMenuOpen(false); }} className="input text-xs py-2">
-                          {Object.entries(ROLE_TITLES).map(([role, title]) => <option key={role} value={role}>{title}</option>)}
+                          {Object.entries(ROLE_TITLES).filter(([role]) => role !== 'school_admin').map(([role, title]) => <option key={role} value={role}>{title}</option>)}
                         </select>
                       </div>
                     )}
                     <div className="p-2">
-                      {import.meta.env.DEV && (
+                      {!isDemo && (
+                        <button type="button" onClick={() => { go('account'); setUserMenuOpen(false); }} className="w-full flex items-center gap-2 text-left px-3 py-2 rounded-lg text-sm text-navy-600 hover:bg-navy-50"><Settings className="w-4 h-4" /> My account</button>
+                      )}
+                      {isDemo && import.meta.env.DEV && (
                         <button type="button" onClick={() => { if (window.confirm('Reset all demo school data in this browser?')) { resetDemoData(); resetSchoolData(); window.location.reload(); } }} className="w-full flex items-center gap-2 text-left px-3 py-2 rounded-lg text-sm text-navy-600 hover:bg-navy-50"><RefreshCw className="w-4 h-4" /> Reset demo data</button>
                       )}
                       <button type="button" onClick={() => { logout(); setUserMenuOpen(false); }} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-error-600 hover:bg-error-50"><LogOut className="w-4 h-4" /> Sign Out</button>
@@ -165,6 +182,11 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
           </div>
         </header>
 
+        {isDemo && (
+          <div className="bg-warning-50 border-b border-warning-200 px-4 sm:px-6 py-2 text-xs text-warning-800" role="note">
+            Demonstration mode: a sample school stored only in this browser. No real school data is shown or saved.
+          </div>
+        )}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
       </div>
     </div>

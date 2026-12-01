@@ -142,21 +142,15 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Library Reports', 'FileBarChart', 'reports'),
   ],
 
-  super_admin: [
-    n('Platform Overview', 'LayoutDashboard', 'dashboard'),
-    n('School Management', 'School', 'schools'),
-    n('Create New School', 'Building2', 'create-school'),
-    n('School Configurations', 'SlidersHorizontal', 'configurations'),
-    n('Subscription Management', 'CreditCard', 'subscriptions'),
-    n('Platform Users', 'Users', 'platform-users'),
-    n('System Roles and Permissions', 'Shield', 'roles'),
-    n('Platform Analytics', 'BarChart3', 'analytics'),
-    n('System Monitoring', 'Gauge', 'monitoring'),
-    n('Storage Management', 'HardDrive', 'storage'),
-    n('Backup Management', 'Database', 'backups'),
-    n('Security and Audit Logs', 'ScrollText', 'audit'),
-    n('Platform Settings', 'Settings', 'platform-settings'),
-    n('Support and Maintenance', 'LifeBuoy', 'support'),
+  school_admin: [
+    n('Administration Overview', 'LayoutDashboard', 'dashboard'),
+    n('School Profile and Settings', 'Building2', 'school-settings', 'School'),
+    n('Academic Years and Terms', 'CalendarRange', 'academic-years', 'School'),
+    n('Staff Records', 'UserCog', 'staff', 'People'),
+    n('Student Directory', 'Users', 'students', 'People'),
+    n('User Accounts', 'KeyRound', 'accounts', 'Access'),
+    n('Roles and Permissions', 'Shield', 'roles', 'Access'),
+    n('Audit Log', 'ScrollText', 'audit', 'Access'),
   ],
 
   student: [
@@ -195,7 +189,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
 };
 
 /** Pages every signed-in role may open even though they are not in the sidebar. */
-export const SHARED_PAGES = ['notifications', 'calendar'];
+export const SHARED_PAGES = ['notifications', 'calendar', 'account'];
 
 export const ROLE_TITLES: Record<Role, string> = {
   principal: 'Principal',
@@ -207,7 +201,7 @@ export const ROLE_TITLES: Record<Role, string> = {
   counselor: 'Guidance Counselor',
   finance: 'Finance Director',
   librarian: 'Librarian',
-  super_admin: 'Innovexa Platform Super Admin',
+  school_admin: 'School Administrator',
   student: 'Student',
   parent: 'Parent / Guardian',
 };

@@ -486,38 +486,6 @@ export interface Leadership {
   since: string;
 }
 
-export interface TenantSchool {
-  id: string;
-  name: string;
-  county: string;
-  plan: 'Starter' | 'Standard' | 'Premium';
-  status: 'active' | 'suspended' | 'onboarding';
-  students: number;
-  staff: number;
-  storageGb: number;
-  renewal: string;
-  modules: string[];
-  admin: string;
-}
-
-export interface SupportTicket {
-  id: string;
-  schoolId: string;
-  subject: string;
-  priority: 'low' | 'medium' | 'high';
-  status: 'open' | 'in_progress' | 'resolved';
-  openedAt: string;
-}
-
-export interface PlatformLog {
-  id: string;
-  at: string;
-  actor: string;
-  action: string;
-  target: string;
-  justification?: string;
-}
-
 export interface Complaint {
   id: string;
   studentId: string;
@@ -665,8 +633,4 @@ export interface SchoolState {
   leadership: Leadership[];
   complaints: Complaint[];
   followUps: FollowUp[];
-  tenants: TenantSchool[];
-  tickets: SupportTicket[];
-  platformLog: PlatformLog[];
-  backups: { id: string; at: string; sizeGb: number; kind: 'scheduled' | 'manual'; status: 'completed' | 'running' }[];
 }

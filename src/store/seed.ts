@@ -17,7 +17,7 @@ function rng(seed: number) {
   };
 }
 
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => {
   const d = new Date();
@@ -709,29 +709,6 @@ export function buildSeed(): SchoolState {
       { id: 'fu2', incidentId: 'inc-2', task: 'Meet both students\' parents to agree on corrective action', due: daysAhead(1), done: false },
       { id: 'fu3', incidentId: 'inc-6', task: 'Return confiscated phone to parent', due: daysAgo(18), done: true },
     ],
-    tenants: [
-      { id: 'sch-1', name: 'Innosys Academy', county: 'Montserrado', plan: 'Premium', status: 'active', students: students.length, staff: staff.length, storageGb: 18.4, renewal: '2027-08-31', modules: ['Academics', 'Finance', 'Library', 'Counseling', 'Parent portal'], admin: 'Dr. Edward Karpeh' },
-      { id: 'sch-2', name: 'St. Mary\'s High School', county: 'Margibi', plan: 'Standard', status: 'active', students: 640, staff: 41, storageGb: 9.1, renewal: '2027-01-31', modules: ['Academics', 'Finance', 'Parent portal'], admin: 'Rev. Sr. Agnes Tokpah' },
-      { id: 'sch-3', name: 'Gbarnga Central Academy', county: 'Bong', plan: 'Starter', status: 'onboarding', students: 0, staff: 6, storageGb: 0.3, renewal: '2027-11-30', modules: ['Academics'], admin: 'Mr. Kpadeh Flomo' },
-      { id: 'sch-4', name: 'Buchanan Model School', county: 'Grand Bassa', plan: 'Standard', status: 'suspended', students: 412, staff: 28, storageGb: 6.7, renewal: '2026-10-31', modules: ['Academics', 'Finance'], admin: 'Mrs. Musu Paye' },
-    ],
-    tickets: [
-      { id: 'tk-101', schoolId: 'sch-2', subject: 'Parent cannot see second child after linking', priority: 'medium', status: 'open', openedAt: daysAgo(1) },
-      { id: 'tk-102', schoolId: 'sch-1', subject: 'Request: add Grade 7C to timetable template', priority: 'low', status: 'in_progress', openedAt: daysAgo(3) },
-      { id: 'tk-103', schoolId: 'sch-4', subject: 'Subscription renewal invoice', priority: 'high', status: 'open', openedAt: daysAgo(6) },
-      { id: 'tk-104', schoolId: 'sch-3', subject: 'Onboarding: bulk import of student CSV', priority: 'medium', status: 'resolved', openedAt: daysAgo(12) },
-    ],
-    platformLog: [
-      { id: 'pl1', at: daysAgo(0), actor: 'System', action: 'Nightly backup completed', target: 'All tenants' },
-      { id: 'pl2', at: daysAgo(2), actor: 'Mr. Daniel Cooper', action: 'Suspended deployment (contract expired)', target: 'Buchanan Model School' },
-      { id: 'pl3', at: daysAgo(4), actor: 'Mr. Daniel Cooper', action: 'Support access granted (2h, read-only timetable)', target: 'Innosys Academy', justification: 'Ticket tk-102: timetable template issue' },
-    ],
-    backups: [
-      { id: 'bk1', at: daysAgo(0), sizeGb: 34.2, kind: 'scheduled', status: 'completed' },
-      { id: 'bk2', at: daysAgo(1), sizeGb: 34.0, kind: 'scheduled', status: 'completed' },
-      { id: 'bk3', at: daysAgo(2), sizeGb: 33.9, kind: 'scheduled', status: 'completed' },
-      { id: 'bk4', at: daysAgo(5), sizeGb: 33.5, kind: 'manual', status: 'completed' },
-    ],
   };
 }
 
@@ -792,7 +769,7 @@ function makeTasks(students: SchoolStudent[]): { tasks: Task[]; submissions: Sub
   return { tasks: [quiz, assignment, graded, toMark], submissions };
 }
 
-/** Empty school used when a real school starts fresh (VITE_START_FRESH=true). Same codebase, no demo records. */
+/** Empty school state: what the browser store holds in live mode (no sample records). */
 export function buildFreshSchool(name = 'Your School'): SchoolState {
   const demo = buildSeed();
   const year = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
@@ -815,7 +792,7 @@ export function buildFreshSchool(name = 'Your School'): SchoolState {
     feeStructures: demo.feeStructures.map((f) => ({ ...f, items: f.items.map((i) => ({ ...i, amount: 0 })) })),
     payments: [], concessions: [], expenses: [], budget: [], salaryRuns: [], books: [], loans: [], bookIssues: [],
     announcements: [], notifications: [], threads: [], staffReports: [], opsLog: [], applications: [], leadership: [],
-    complaints: [], followUps: [], tenants: [], tickets: [], platformLog: [], backups: [],
+    complaints: [], followUps: [],
     schedule: { days: [...DAYS], blocks: DEFAULT_BLOCKS, status: 'draft' },
     accounts: [], bookRequests: [], reportTemplateFile: undefined, tasks: [], submissions: [],
   };

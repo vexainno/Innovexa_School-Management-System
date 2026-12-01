@@ -14,7 +14,6 @@ export const TEST_ACCOUNTS: User[] = [
   { id: 'u7', name: 'Ms. Sarah Mensah', email: 'counselor@innosys.edu', role: 'counselor', title: 'Guidance Counselor', avatarColor: 'bg-navy-600' },
   { id: 'u8', name: 'Mr. Robert Tolbert', email: 'finance@innosys.edu', role: 'finance', title: 'Finance Officer', avatarColor: 'bg-navy-600' },
   { id: 'u9', name: 'Mrs. Elizabeth Kpannah', email: 'librarian@innosys.edu', role: 'librarian', title: 'Librarian', avatarColor: 'bg-navy-600' },
-  { id: 'u10', name: 'Mr. Daniel Cooper', email: 'admin@innosys.edu', role: 'super_admin', title: 'Innovexa Platform Super Admin', avatarColor: 'bg-navy-800' },
   { id: 'u11', name: 'John K. Mensah', email: 'student@innosys.edu', role: 'student', title: 'Student — Grade 11', avatarColor: 'bg-accent-500' },
   { id: 'u12', name: 'Mrs. Janet Mensah', email: 'parent@innosys.edu', role: 'parent', title: 'Parent / Guardian', avatarColor: 'bg-success-600', linkedStudentIds: ['s1', 's2', 's16'] },
 ];
@@ -171,7 +170,6 @@ export const SYSTEM_USERS: SystemUser[] = [
   { id: 'su7', name: 'Ms. Sarah Mensah', email: 'counselor@innosys.edu', role: 'counselor', title: 'Guidance Counselor', status: 'active', lastLogin: '2026-09-20 15:00', createdDate: '2026-07-01' },
   { id: 'su8', name: 'Mr. Robert Tolbert', email: 'finance@innosys.edu', role: 'finance', title: 'Finance Officer', status: 'active', lastLogin: '2026-09-21 08:00', createdDate: '2026-07-01' },
   { id: 'su9', name: 'Mrs. Elizabeth Kpannah', email: 'librarian@innosys.edu', role: 'librarian', title: 'Librarian', status: 'active', lastLogin: '2026-09-20 13:00', createdDate: '2026-07-01' },
-  { id: 'su10', name: 'Mr. Daniel Cooper', email: 'admin@innosys.edu', role: 'super_admin', title: 'Innovexa Platform Super Admin', status: 'active', lastLogin: '2026-09-21 06:00', createdDate: '2026-06-15' },
   { id: 'su11', name: 'John K. Mensah', email: 'student@innosys.edu', role: 'student', title: 'Student', status: 'active', lastLogin: '2026-09-21 08:30', createdDate: '2026-07-01' },
   { id: 'su12', name: 'Mrs. Janet Mensah', email: 'parent@innosys.edu', role: 'parent', title: 'Parent', status: 'active', lastLogin: '2026-09-20 18:00', createdDate: '2026-07-01' },
   { id: 'su13', name: 'Ms. Emily Brown', email: 'ebrown@innosys.edu', role: 'teacher', title: 'Teacher — English', status: 'active', lastLogin: '2026-09-20 12:00', createdDate: '2026-07-01' },

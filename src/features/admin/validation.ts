@@ -1,0 +1,48 @@
+/**
+ * Form validation for administration screens. These give immediate
+ * feedback; the database enforces the same rules (constraints, triggers)
+ * and its answer is always final.
+ */
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateProfile(f: { name: string; currency_code: string; country_code: string | null; email: string | null }): string | null {
+  if (!f.name.trim()) return 'Enter the school name.';
+  if (!/^[A-Z]{3}$/.test(f.currency_code)) return 'Currency must be a 3-letter ISO code, for example USD or LRD.';
+  if (f.country_code && !/^[A-Z]{2}$/.test(f.country_code)) return 'Country must be a 2-letter ISO code, for example LR.';
+  if (f.email && !EMAIL.test(f.email)) return 'Enter a valid email address.';
+  return null;
+}
+
+export function validateDateRange(f: { name: string; starts_on: string; ends_on: string }, example = '2026/2027'): string | null {
+  if (!f.name.trim()) return `Enter a name, for example ${example}.`;
+  if (!f.starts_on || !f.ends_on) return 'Enter the start and end dates.';
+  if (f.ends_on <= f.starts_on) return 'The end date must be after the start date.';
+  return null;
+}
+
+export function validateTermInYear(
+  term: { name: string; starts_on: string; ends_on: string },
+  year: { name: string; starts_on: string; ends_on: string },
+): string | null {
+  const basic = validateDateRange(term, 'First Semester');
+  if (basic) return basic;
+  if (term.starts_on < year.starts_on || term.ends_on > year.ends_on) return `Term dates must fall within ${year.name}.`;
+  return null;
+}
+
+export function validateStaff(f: { staff_no: string; first_name: string; last_name: string; email: string | null }): string | null {
+  if (!f.staff_no?.trim()) return 'Enter the staff number.';
+  if (!f.first_name?.trim() || !f.last_name?.trim()) return 'Enter the first and last name.';
+  if (f.email && !EMAIL.test(f.email.trim())) return 'Enter a valid email address.';
+  return null;
+}
+
+/** Password rules for activation (live mode matches the Auth server: 10+ characters, letters and digits). */
+export function passwordProblem(password: string, confirm: string, live: boolean): string | null {
+  const min = live ? 10 : 8;
+  if (password.length < min) return `Use at least ${min} characters.`;
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use letters and at least one number.';
+  if (password !== confirm) return 'The two passwords do not match.';
+  return null;
+}

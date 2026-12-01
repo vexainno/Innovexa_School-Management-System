@@ -1,35 +1,68 @@
 import { useState } from 'react';
-import { AlertCircle, KeyRound, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Dialog } from '@/components/kit';
+import { passwordProblem } from '@/features/admin/validation';
 
-/** First sign-in: the person enters the email the school registered, the activation code from the school, and chooses their own password. */
+/**
+ * First sign-in or recovery: the person enters how they sign in (email, or
+ * student number), the one-time code from the school, and chooses a password.
+ */
 export function ActivateAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { activate } = useAuth();
-  const [f, setF] = useState({ email: '', code: '', password: '', confirm: '' });
+  const { activate, mode } = useAuth();
+  const live = mode === 'live';
+  const [f, setF] = useState({ identifier: '', code: '', password: '', confirm: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const close = () => { setF({ identifier: '', code: '', password: '', confirm: '' }); setError(''); setDone(false); onClose(); };
   const submit = async () => {
+    const problem = passwordProblem(f.password, f.confirm, live);
+    if (problem) { setError(problem); return; }
     setError('');
-    if (f.password !== f.confirm) { setError('The two passwords do not match.'); return; }
     setBusy(true);
-    const r = await activate(f.email, f.code, f.password);
+    const r = await activate(f.identifier, f.code, f.password);
     setBusy(false);
     if (!r.success) setError(r.error ?? 'Activation failed.');
+    else if (live) setDone(true);
   };
+
+  if (done) {
+    return (
+      <Dialog open={open} onClose={close} title="Your account is ready" footer={<button type="button" className="btn-primary" onClick={close}>Sign in</button>}>
+        <p className="flex gap-3 text-sm text-navy-700"><CheckCircle2 className="w-5 h-5 shrink-0 text-success-600" /> Your password is set. Sign in with {/@/.test(f.identifier) ? 'your email address' : 'your student number'} and the new password.</p>
+      </Dialog>
+    );
+  }
+
   return (
-    <Dialog open={open} onClose={onClose} title="Activate your account" footer={<>
-      <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-      <button type="button" className="btn-primary" disabled={busy || !f.email || !f.code || !f.password} onClick={submit}>{busy ? 'Activating…' : 'Activate and sign in'}</button>
+    <Dialog open={open} onClose={close} title="Activate your account" footer={<>
+      <button type="button" className="btn-secondary" onClick={close}>Cancel</button>
+      <button type="button" className="btn-primary" disabled={busy || !f.identifier || !f.code || !f.password} onClick={submit}>{busy ? 'Activating…' : live ? 'Set password' : 'Activate and sign in'}</button>
     </>}>
-      <div className="space-y-4">
-        <div className="flex gap-3 rounded-lg bg-navy-50 p-3 text-sm text-navy-700"><KeyRound className="w-5 h-5 shrink-0" /> Use the email address you gave the school and the 6-digit activation code from the school office. You choose your own password — the school never sees it.</div>
-        <label className="block"><span className="label">Email address</span><input type="email" className="input" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-        <label className="block"><span className="label">Activation code</span><input inputMode="numeric" className="input tracking-widest" maxLength={6} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} /></label>
-        <label className="block"><span className="label">Create a password</span><input type="password" className="input" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /><span className="block text-xs text-navy-400 mt-1">At least 8 characters, with letters and a number.</span></label>
-        <label className="block"><span className="label">Confirm password</span><input type="password" className="input" autoComplete="new-password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></label>
-        {error && <div className="flex items-center gap-2 px-3 py-2.5 bg-error-50 border border-error-200 rounded-lg text-sm text-error-700"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
-      </div>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <div className="flex gap-3 rounded-lg bg-navy-50 p-3 text-sm text-navy-700">
+          <KeyRound className="w-5 h-5 shrink-0" />
+          {live
+            ? 'Use the code the school gave you. Students enter their student number; staff and parents enter their email. You choose your own password — the school never sees it.'
+            : 'Use the email address you gave the school and the 6-digit activation code from the school office.'}
+        </div>
+        <label className="block"><span className="label">{live ? 'Student number or email' : 'Email address'}</span>
+          <input className="input" autoComplete="username" value={f.identifier} onChange={(e) => setF({ ...f, identifier: e.target.value })} /></label>
+        <label className="block"><span className="label">{live ? 'Code (for example ABCDE-FGHJK)' : 'Activation code'}</span>
+          {live
+            ? <input className="input tracking-widest uppercase font-mono" maxLength={11} autoComplete="one-time-code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
+            : <input inputMode="numeric" className="input tracking-widest" maxLength={6} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} />}
+        </label>
+        <label className="block"><span className="label">Create a password</span>
+          <input type="password" className="input" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <span className="block text-xs text-navy-400 mt-1">At least {live ? 10 : 8} characters, with letters and a number.</span></label>
+        <label className="block"><span className="label">Confirm password</span>
+          <input type="password" className="input" autoComplete="new-password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></label>
+        {error && <div role="alert" className="flex items-center gap-2 px-3 py-2.5 bg-error-50 border border-error-200 rounded-lg text-sm text-error-700"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
+        <button type="submit" hidden />
+      </form>
     </Dialog>
   );
 }
@@ -38,43 +71,14 @@ export function ForgotPasswordDialog({ open, onClose, onActivate }: { open: bool
   return (
     <Dialog open={open} onClose={onClose} title="Forgot your password?" footer={<>
       <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
-      <button type="button" className="btn-primary" onClick={() => { onClose(); onActivate(); }}>I have a new code</button>
+      <button type="button" className="btn-primary" onClick={() => { onClose(); onActivate(); }}>I have a code</button>
     </>}>
       <div className="space-y-3 text-sm text-navy-700">
-        <p><b>Students and parents:</b> ask the Registrar's office to reset your access. You will receive a new 6-digit activation code.</p>
-        <p><b>Staff:</b> contact your school's platform administrator.</p>
-        <p>Then choose <b>“First time here? Activate your account”</b>, enter your email and the new code, and create a new password.</p>
+        <p>For your security, passwords are reset by the school, not by email.</p>
+        <p><b>Students and parents:</b> ask the Registrar's office for a recovery code.</p>
+        <p><b>Staff:</b> ask the school administrator for a recovery code.</p>
+        <p>Then choose <b>“Activate your account”</b>, enter the code and create a new password. Any earlier sessions are signed out.</p>
       </div>
     </Dialog>
-  );
-}
-
-/** First run of a fresh school deployment: create the platform administrator (Innovexa). */
-export function FirstRunSetup() {
-  const { setupAdmin } = useAuth();
-  const [f, setF] = useState({ name: '', email: '', password: '', confirm: '' });
-  const [error, setError] = useState('');
-  const submit = async () => {
-    setError('');
-    if (f.password !== f.confirm) { setError('The two passwords do not match.'); return; }
-    const r = await setupAdmin(f.name, f.email, f.password);
-    if (!r.success) setError(r.error ?? 'Setup failed.');
-  };
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-navy-50 p-6">
-      <div className="card p-8 w-full max-w-md">
-        <ShieldCheck className="w-10 h-10 text-navy-700" />
-        <h1 className="text-2xl font-bold font-display text-navy-900 mt-3">Set up this school's platform</h1>
-        <p className="text-sm text-navy-500 mt-1">Create the Innovexa platform administrator account. You will then add the school's staff accounts. This screen appears only once.</p>
-        <div className="space-y-3 mt-5">
-          <input className="input" placeholder="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Full name" />
-          <input type="email" className="input" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Email" />
-          <input type="password" className="input" placeholder="Password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} aria-label="Password" />
-          <input type="password" className="input" placeholder="Confirm password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} aria-label="Confirm password" />
-          {error && <p className="text-sm text-error-700">{error}</p>}
-          <button type="button" className="btn-primary w-full" disabled={!f.name || !f.email || !f.password} onClick={submit}>Create administrator</button>
-        </div>
-      </div>
-    </div>
   );
 }

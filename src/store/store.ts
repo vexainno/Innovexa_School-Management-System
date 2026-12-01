@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isLive } from '@/app/config';
 import type { Role, User } from '@/types';
 import { buildFreshSchool, buildSeed, feeTotal, roomFor, SEED_VERSION, teacherTotal, todayISO } from './seed';
 import type {
@@ -8,18 +9,23 @@ import type {
   MarkRow, ReportTemplate, SchoolState, SchoolStudent, StaffAttendance, Substitution,
 } from './types';
 
-/** A real school deployment starts empty: set VITE_START_FRESH=true (and VITE_SCHOOL_NAME) at build time. */
-export const FRESH = import.meta.env.VITE_START_FRESH === 'true';
-const SCHOOL_NAME = (import.meta.env.VITE_SCHOOL_NAME as string | undefined) || 'Your School';
-const KEY = FRESH ? 'innosysedu.live.v1' : 'innosysedu.school.v3';
-const initial = () => (FRESH ? buildFreshSchool(SCHOOL_NAME) : buildSeed());
+/*
+ * Browser-only sample school, used ONLY in demo mode (no backend configured).
+ * In live mode the store starts empty, is never persisted and never holds
+ * sample data: live screens read the school database instead, and screens
+ * that are not connected yet are not rendered (see app/liveModules.ts).
+ */
+const LIVE = isLive;
+const KEY = 'innosysedu.school.v3';
+const initial = () => (LIVE ? buildFreshSchool('') : buildSeed());
 
 function load(): SchoolState {
+  if (LIVE) return initial();
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as SchoolState;
-      if (FRESH || parsed.version === SEED_VERSION) return parsed;
+      if (parsed.version === SEED_VERSION) return parsed;
     }
   } catch {
     /* corrupted or unavailable storage: fall back to the seed */
@@ -34,6 +40,7 @@ const listeners = new Set<() => void>();
 export const uploadedFiles = new Map<string, File>();
 
 function persist() {
+  if (LIVE) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
@@ -886,7 +893,6 @@ export const actions = {
       d.staff.push({ id: staffId, staffNo: `STF-${String(d.staff.length + 1).padStart(3, '0')}`, name: input.name, role: input.role === 'teacher' ? 'teacher' : 'administration', position: input.position, phone: input.phone, email: input.email, subjects: input.subjects, monthlySalary: 0, joined: todayISO() });
       out = { id: uid('acct'), email: input.email.trim().toLowerCase(), name: input.name, role: input.role, studentIds: [], staffId, status: 'invited', activationCode: activationCode(), createdAt: now(), createdBy: by };
       d.accounts.push(out);
-      d.platformLog.unshift({ id: uid('pl'), at: now(), actor: by, action: `Created ${input.role.replace('_', ' ')} account`, target: input.email });
     });
     return out!;
   },
@@ -1045,33 +1051,6 @@ export const actions = {
   },
   setReportTemplateFile(meta: SchoolState['reportTemplateFile']) {
     update((d) => { d.reportTemplateFile = meta; });
-  },
-
-  /* Platform */
-  createSchool(t: Omit<SchoolState['tenants'][number], 'id' | 'students' | 'staff' | 'storageGb'>, by: string) {
-    update((d) => {
-      d.tenants.push({ ...t, id: uid('sch'), students: 0, staff: 1, storageGb: 0 });
-      d.platformLog.unshift({ id: uid('pl'), at: now(), actor: by, action: 'Created school deployment', target: t.name });
-    });
-  },
-  setTenant(id: string, patch: Partial<SchoolState['tenants'][number]>, by: string, action: string) {
-    update((d) => {
-      const t = d.tenants.find((x) => x.id === id);
-      if (t) Object.assign(t, patch);
-      d.platformLog.unshift({ id: uid('pl'), at: now(), actor: by, action, target: t?.name ?? id });
-    });
-  },
-  setTicket(id: string, status: 'open' | 'in_progress' | 'resolved') {
-    update((d) => { const t = d.tickets.find((x) => x.id === id); if (t) t.status = status; });
-  },
-  runBackup(by: string) {
-    update((d) => {
-      d.backups.unshift({ id: uid('bk'), at: now(), sizeGb: d.backups[0]?.sizeGb ?? 34, kind: 'manual', status: 'completed' });
-      d.platformLog.unshift({ id: uid('pl'), at: now(), actor: by, action: 'Manual backup completed', target: 'All tenants' });
-    });
-  },
-  logPlatform(actor: string, action: string, target: string, justification?: string) {
-    update((d) => { d.platformLog.unshift({ id: uid('pl'), at: now(), actor, action, target, justification }); });
   },
 };
 
