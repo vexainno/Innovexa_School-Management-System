@@ -7,7 +7,8 @@ import { listAudit } from '@/services/live/access';
 
 const PAGE_SIZE = 50;
 const TABLES = ['', 'profiles', 'user_roles', 'role_permissions', 'delegations', 'students', 'staff', 'guardians', 'guardian_links',
-  'enrollments', 'academic_years', 'school_settings', 'account_activations', 'teaching_assignments', 'timetable_versions'];
+  'enrollments', 'academic_years', 'school_settings', 'account_activations', 'teaching_assignments', 'timetable_versions',
+  'retention_policies', 'retention_holds', 'retention_runs'];
 
 export function AuditPage() {
   const [page, setPage] = useState(0);

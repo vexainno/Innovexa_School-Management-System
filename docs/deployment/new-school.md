@@ -41,7 +41,8 @@ In the Supabase dashboard:
 
 - **Authentication → Sign In / Providers**: email enabled; **Allow new users to sign up: off**; anonymous sign-ins off; confirm email off (accounts are created by staff).
 - **Authentication → URL configuration**: Site URL = the school's app URL; add it to the redirect allow-list.
-- **Authentication → Rate limits**: raise *sign-ins per 5 min per IP* to suit the number of students (see `docs/backend/authentication.md`, limitation 2).
+- **Authentication → Rate limits**: raise *sign-ins per 5 min per IP* to suit the number of students (see `docs/backend/authentication.md`, limitation 3).
+- **Authentication → Hooks → Send Email hook**: enable, type *Postgres function*, function `public.hook_send_email`. All Auth emails are then suppressed and audited; activation and recovery are school-managed (see `docs/backend/authentication.md`). Verify with a password-reset request for a test address: it must return 200 and create an `auth_email.suppressed` audit entry.
 - **Authentication → Passwords**: minimum length 10, letters and digits.
 - **Database → Backups**: confirm the plan's backups and enable point-in-time recovery if the school's plan allows.
 
@@ -92,4 +93,6 @@ Because every school runs the same migrations, schools stay on the same schema v
 - [ ] `ALLOWED_ORIGINS` set for Edge Functions.
 - [ ] First administrator works; demo/seed accounts absent (`select count(*) from auth.users` matches real staff).
 - [ ] School profile, settings, grade levels, academic year and terms entered; year activated.
-- [ ] Backups confirmed and a restore tested on a scratch project.
+- [ ] Send Email hook enabled and verified.
+- [ ] Data retention periods set for every personal-data category from the school's records policy, each with its basis (Administration → Data Retention). See `docs/backend/data-retention.md`.
+- [ ] Backups confirmed and a restore tested on a scratch project; the restore procedure includes re-running retention.

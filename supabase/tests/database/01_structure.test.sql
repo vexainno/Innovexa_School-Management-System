@@ -8,7 +8,7 @@ set search_path = public, extensions;
 truncate public.school_profile, public.school_settings, public.academic_years, public.grade_levels,
          public.subjects, public.rooms, public.staff, public.students, public.guardians cascade;
 
-select plan(19);
+select plan(22);
 
 -- Core tables exist ----------------------------------------------------
 select is(
@@ -68,6 +68,16 @@ select ok(not has_function_privilege('authenticated', 'public.record_sign_in_att
 select ok(not has_function_privilege('authenticated', 'public.revoke_user_sessions(uuid)', 'EXECUTE')
           and not has_function_privilege('authenticated', 'public.resolve_email_login(text)', 'EXECUTE'),
   'session revocation and email resolution are service-role only');
+
+-- Auth email hook: only Supabase Auth may call it; it sends nothing and audits.
+select ok(has_function_privilege('supabase_auth_admin', 'public.hook_send_email(jsonb)', 'EXECUTE')
+          and not has_function_privilege('authenticated', 'public.hook_send_email(jsonb)', 'EXECUTE')
+          and not has_function_privilege('anon', 'public.hook_send_email(jsonb)', 'EXECUTE'),
+  'only Supabase Auth can call the send-email hook');
+select is(public.hook_send_email('{"user":{"id":"00000000-0000-0000-0000-000000000001"},"email_data":{"email_action_type":"recovery"}}'::jsonb),
+  '{}'::jsonb, 'the send-email hook accepts and suppresses the email');
+select ok(exists (select 1 from public.audit_log where action = 'auth_email.suppressed' and details ->> 'email_action_type' = 'recovery'),
+  'suppressed Auth emails are audited');
 
 -- Every SECURITY DEFINER function pins its search_path -----------------------
 select is(

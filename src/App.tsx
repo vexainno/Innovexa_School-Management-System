@@ -240,6 +240,7 @@ const LIVE_ROUTES: Record<LivePageKey, Page> = {
   accounts: L(admin, 'ad', 'AccountsPage'),
   roles: L(admin, 'ad', 'RolesPage'),
   audit: L(admin, 'ad', 'AuditPage'),
+  retention: L(admin, 'ad', 'RetentionPage'),
   account: L(myAccount, 'ma', 'MyAccount'),
 };
 const ADMIN_HOME = L(admin, 'ad', 'AdminOverview');

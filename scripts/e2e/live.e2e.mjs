@@ -124,6 +124,108 @@ try {
     assert((await tableRows()).some((r) => r.includes('Dev Administrator')), 'expected an entry by the administrator');
   });
 
+  // ------------------------------------------------------------ data retention
+  // Setup through the real API: a former student (left 400 days ago) with a private document.
+  const api = async (path, token, body, method = 'POST', headers = {}) => {
+    const r = await fetch(API + path, { method, headers: { apikey: anon, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const text = await r.text();
+    try { return { status: r.status, json: JSON.parse(text) }; } catch { return { status: r.status, json: text }; }
+  };
+  const tokenFor = async (email) => (await (await fetch(`${API}/auth/v1/token?grant_type=password`, {
+    method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD }),
+  })).json()).access_token;
+  const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const formerNo = `E2E-RT-${Date.now().toString(36).toUpperCase()}`;
+  let formerId;
+
+  await step('setup: a former student with a private document exists', async () => {
+    const reg = await tokenFor('registrar@dev.invalid');
+    const created = await api('/rest/v1/students', reg, { student_no: formerNo, first_name: 'Browser', last_name: 'Retention' }, 'POST', { Prefer: 'return=representation' });
+    formerId = created.json?.[0]?.id;
+    const enroll = await api('/rest/v1/rpc/enroll_student', reg, { p_student_id: formerId, p_class_section_id: '77777777-0000-0000-0000-000000000001', p_enrolled_on: daysAgo(800) });
+    const ended = await api('/rest/v1/rpc/end_enrollment', reg, { p_enrollment_id: enroll.json?.id, p_outcome: 'withdrawn', p_ended_on: daysAgo(400), p_reason: 'Moved' });
+    const up = await fetch(`${API}/storage/v1/object/student-documents/${formerId}/record.pdf`, {
+      method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${reg}`, 'Content-Type': 'application/pdf' }, body: '%PDF-1.4 e2e',
+    });
+    assert(formerId && enroll.status === 200 && ended.status === 200 && up.status === 200, `setup failed: ${created.status}/${enroll.status}/${ended.status}/${up.status}`);
+    // Release holds left by an interrupted earlier run (through the real API, with a recorded reason).
+    const adminToken = await tokenFor('admin@dev.invalid');
+    const holds = await api('/rest/v1/rpc/list_retention_holds', adminToken, {});
+    for (const h of holds.json ?? []) {
+      if (h.reason === 'Records request (e2e)') await api('/rest/v1/rpc/release_retention_hold', adminToken, { p_hold_id: h.id, p_reason: 'Cleanup of interrupted e2e run' });
+    }
+  });
+
+  await step('retention screen shows unconfigured categories and refuses a period without a basis', async () => {
+    await goTo('#/retention', 'Data retention');
+    await page.waitFor('document.querySelector("main")?.innerText.includes("Not configured")', { message: 'policies table' });
+    assert((await page.text('main')).includes('personal-data categories have no retention period'), 'missing go-live warning');
+    await page.evaluate('[...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students")).querySelector("button").click()');
+    await page.waitFor('document.querySelector("[role=dialog]")');
+    await page.fill('[role=dialog] input', '12');
+    await page.click('Save');
+    await page.waitFor('document.querySelector("[role=dialog] [role=alert]")?.innerText.includes("basis")', { message: 'basis required message' });
+    await page.fill('[role=dialog] textarea', 'E2E test only (local synthetic data)');
+    await page.click('Save');
+    await page.waitFor('!document.querySelector("[role=dialog]") && [...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students"))?.innerText.includes("12 months")',
+      { message: 'saved policy' });
+    await page.screenshot(join(SHOTS, '06-retention.png'));
+  });
+
+  const formerRow = '[...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students"))';
+  const dueAndHeld = async () => {
+    const cell = await page.evaluate(`${formerRow}.children[3].innerText`);
+    return { due: parseInt(cell, 10), held: Number(cell.match(/(\d+) on hold/)?.[1] ?? 0) };
+  };
+
+  await step('administrator places and releases a legal hold by student number, with reasons recorded', async () => {
+    const before = await dueAndHeld();
+    await page.fill('main form input', formerNo.toLowerCase());
+    await page.evaluate('document.querySelectorAll("main form input")[1].dataset.e2e = "reason"');
+    await page.fill('[data-e2e=reason]', 'Records request (e2e)');
+    await page.click('Place hold');
+    await page.waitFor(`document.querySelector("main")?.innerText.includes(${JSON.stringify(`(${formerNo})`)}) && document.querySelector("main").innerText.includes("Legal hold placed")`, { message: 'hold listed' });
+    await page.waitFor(`(() => { const c = ${formerRow}.children[3].innerText; return parseInt(c, 10) === ${before.due - 1} && c.includes("${before.held + 1} on hold"); })()`,
+      { message: `held record excluded (before: ${JSON.stringify(before)})` });
+    await page.click('Release');
+    await page.waitFor('document.querySelector("[role=dialog] textarea")');
+    await page.fill('[role=dialog] textarea', 'Request closed (e2e)');
+    await page.click('Release hold');
+    await page.waitFor(`!document.querySelector("main")?.innerText.includes(${JSON.stringify(`(${formerNo})`)})`, { message: 'hold released' });
+    await page.click('History');
+    await page.waitFor('document.querySelector("main")?.innerText.includes("Request closed (e2e)")', { message: 'release reason in history' });
+  });
+
+  await step('administrator runs retention after confirming the previewed count; files are removed', async () => {
+    await goTo('#/dashboard', 'Administration');
+    await goTo('#/retention', 'Data retention');
+    await page.waitFor('[...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students"))?.querySelectorAll("button")[1]?.disabled === false', { message: 'run enabled' });
+    const due = Number(await page.evaluate('[...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students")).children[3].innerText.split("\\n")[0]'));
+    await page.evaluate('[...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students")).querySelectorAll("button")[1].click()');
+    await page.waitFor('document.querySelector("[role=dialog] input")');
+    const runButton = 'document.querySelector("[role=dialog] .btn-danger")';
+    await page.fill('[role=dialog] input', String(due + 1));
+    assert(await page.evaluate(`${runButton}.disabled`), 'run must stay disabled until the exact count is typed');
+    await page.fill('[role=dialog] input', String(due));
+    await page.click('[role=dialog] .btn-danger');
+    await page.waitFor('document.querySelector("[role=dialog]")?.innerText.includes("processed")', { message: 'run result', timeout: 30000 });
+    const text = await page.text('[role=dialog]');
+    assert(text.includes(`${due} record`) && /[1-9]\d* files? removed/.test(text), `unexpected result: ${text}`);
+    await page.click('Close');
+    await page.waitFor('document.querySelector("main")?.innerText.includes("Completed")', { message: 'run history' });
+    const svc = execSync('supabase status -o env', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).match(/^SERVICE_ROLE_KEY="([^"]+)"/m)?.[1];
+    const left = await api(`/storage/v1/object/list/student-documents`, svc, { prefix: formerId });
+    assert(Array.isArray(left.json) && left.json.length === 0, `files remain: ${JSON.stringify(left.json)}`);
+  });
+
+  await step('cleanup: the test policy is cleared through the screen', async () => {
+    await page.evaluate('[...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students")).querySelector("button").click()');
+    await page.waitFor('document.querySelector("[role=dialog] input")');
+    await page.fill('[role=dialog] input', '');
+    await page.click('Save');
+    await page.waitFor('!document.querySelector("[role=dialog]") && [...document.querySelectorAll("main tbody tr")].find((r) => r.innerText.startsWith("Former students"))?.innerText.includes("Not configured")', { message: 'cleared' });
+  });
+
   await step('administrator signs out', signOut);
 
   await step('teacher sees only their own students and no administration', async () => {

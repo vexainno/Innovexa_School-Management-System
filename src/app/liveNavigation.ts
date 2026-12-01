@@ -10,7 +10,7 @@ import type { NavItem, Role } from '../types';
 import type { Access } from '../features/auth/access';
 
 export type LivePageKey =
-  | 'dashboard' | 'school-settings' | 'academic-years' | 'staff' | 'students' | 'accounts' | 'roles' | 'audit' | 'account';
+  | 'dashboard' | 'school-settings' | 'academic-years' | 'staff' | 'students' | 'accounts' | 'roles' | 'audit' | 'retention' | 'account';
 
 interface LivePageRule {
   key: LivePageKey;
@@ -37,6 +37,7 @@ const RULES: LivePageRule[] = [
   { key: 'accounts', icon: 'KeyRound', group: 'Access', label: () => 'User Accounts', allowed: (_r, a) => has(a, 'users.manage') },
   { key: 'roles', icon: 'Shield', group: 'Access', label: () => 'Roles and Permissions', allowed: (_r, a) => has(a, 'roles.manage', 'users.manage') },
   { key: 'audit', icon: 'ScrollText', group: 'Access', label: () => 'Audit Log', allowed: (_r, a) => has(a, 'audit.view') },
+  { key: 'retention', icon: 'Archive', group: 'Access', label: () => 'Data Retention', allowed: (_r, a) => has(a, 'retention.manage') },
   { key: 'account', icon: 'Settings', group: 'Me', label: () => 'My Account', allowed: () => true },
 ];
 

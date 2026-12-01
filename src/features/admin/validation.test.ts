@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { passwordProblem, validateDateRange, validateProfile, validateStaff, validateTermInYear } from './validation.ts';
+import { confirmsCount, parseRetentionPolicy, passwordProblem, validateDateRange, validateProfile, validateStaff, validateTermInYear } from './validation.ts';
 
 test('school profile requires a name and ISO codes', () => {
   const ok = { name: 'School', currency_code: 'USD', country_code: 'LR', email: 'office@school.org' };
@@ -37,4 +37,23 @@ test('passwords follow the live rules (10+, letters and digits, confirmed)', () 
   assert.equal(passwordProblem('Abcdefg12', 'Abcdefg12', false), null);
   assert.match(passwordProblem('abcdefghijk', 'abcdefghijk', true)!, /number/);
   assert.match(passwordProblem('Abcdefgh12', 'Abcdefgh13', true)!, /match/);
+});
+
+
+test('retention periods are whole months between 1 and 1200 and need a basis', () => {
+  assert.deepEqual(parseRetentionPolicy('', ''), { months: null, error: null });
+  assert.deepEqual(parseRetentionPolicy('84', 'School records policy 2026, s.4'), { months: 84, error: null });
+  assert.match(parseRetentionPolicy('84', ' ').error!, /basis/);
+  assert.match(parseRetentionPolicy('0', 'x').error!, /between/);
+  assert.match(parseRetentionPolicy('1201', 'x').error!, /between/);
+  assert.match(parseRetentionPolicy('7.5', 'x').error!, /whole number/);
+  assert.match(parseRetentionPolicy('-3', 'x').error!, /whole number/);
+});
+
+test('a run is confirmed only by the exact previewed count', () => {
+  assert.equal(confirmsCount('3', 3), true);
+  assert.equal(confirmsCount(' 3 ', 3), true);
+  assert.equal(confirmsCount('4', 3), false);
+  assert.equal(confirmsCount('', 0), false);
+  assert.equal(confirmsCount('three', 3), false);
 });

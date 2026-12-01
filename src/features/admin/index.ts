@@ -6,3 +6,4 @@ export { StaffPage } from './StaffPage';
 export { AccountsPage } from './AccountsPage';
 export { RolesPage } from './RolesPage';
 export { AuditPage } from './AuditPage';
+export { RetentionPage } from './RetentionPage';

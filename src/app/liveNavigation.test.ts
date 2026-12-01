@@ -10,8 +10,9 @@ const access = (accountType: Access['profile']['accountType'], permissions: stri
 const pages = (role: Parameters<typeof liveNav>[0], a: Access) => liveNav(role, a).map((n) => n.page);
 
 test('school administrators see configuration and access pages', () => {
-  const admin = access('staff', ['school.configure', 'users.manage', 'roles.manage', 'audit.view', 'academic_year.manage', 'staff.manage']);
-  assert.deepEqual(pages('school_admin', admin), ['dashboard', 'staff', 'school-settings', 'academic-years', 'accounts', 'roles', 'audit', 'account']);
+  const admin = access('staff', ['school.configure', 'users.manage', 'roles.manage', 'audit.view', 'academic_year.manage', 'staff.manage', 'retention.manage']);
+  assert.deepEqual(pages('school_admin', admin), ['dashboard', 'staff', 'school-settings', 'academic-years', 'accounts', 'roles', 'audit', 'retention', 'account']);
+  assert.equal(isLivePageAllowed('retention', 'principal', access('staff', ['audit.view'])), false);
 });
 
 test('teachers see their students but no administration', () => {

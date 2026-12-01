@@ -24,7 +24,8 @@ docs/deployment/              per-school deployment runbook
 | School configuration, identity, access control, academic structure tables | Implemented, migrated, tested |
 | Row Level Security on every table, deny-by-default grants | Implemented, tested |
 | Workflow RPCs (access, year activation, enrollment, roles, guardian verification, delegation, timetable publishing, account disabling) | Implemented, tested |
-| Activation / recovery codes, sign-in throttle | Implemented, tested (database side) |
+| Activation / recovery codes, sign-in throttle, Auth email suppression | Implemented, tested (database and HTTP) |
+| Data retention and legal holds | Implemented, tested (database, HTTP with real file removal, browser); periods not configured until the school decides |
 | Storage buckets and policies | Implemented, tested at the database level (not yet through the Storage HTTP API) |
 | Edge Functions `student-sign-in`, `invite-user`, `activate-account` | Implemented; exercised end to end by `scripts/integration/auth-lifecycle.mjs` |
 | Edge Functions `bulk-import`, `send-notification`, `payment-initiate`, `payment-webhook` | Structure only (return 501/503) |
@@ -51,6 +52,8 @@ This is a foundation, not a production-ready backend.
 | `…1200_sign_in_throttle` | Per-identifier throttle; email resolution and session revocation (service role) |
 | `…1300_service_role_grants` | Explicit DML for `service_role` (Supabase no longer grants API roles DML by default) |
 | `…1400_profile_metadata_sync` | Applies app_metadata written after user creation to unclaimed profiles only |
+| `…1500_auth_email_hook` | Send Email hook: every Auth email is suppressed and audited (school-managed activation/recovery) |
+| `…1600_data_retention` | Retention policies (unconfigured by default), legal holds, previewed runs, de-identification, field-level audit redaction, login tombstones, run history ([design](data-retention.md)) |
 
 ### Design rules the schema follows
 
@@ -103,6 +106,7 @@ supabase start -x kong,postgrest,studio,imgproxy,mailpit,postgres-meta,vector,lo
 - `01_structure` — RLS on every table, no anon privileges, only branding callable anonymously, service-role-only functions, `search_path` pinned, status columns not writable, audit append-only.
 - `02_access_isolation` — allowed **and** denied reads/writes for anon, student, verified/unverified guardian, teacher, registrar, admin, counselor, disabled account.
 - `04_storage` — only `branding` is public, every bucket has size/type limits, student/guardian/teacher/registrar/staff document access, uploads must target an existing record, report cards and submissions closed to students for now.
+- `05_retention` — unauthorized hold/retention management, holds by number, hold exclusion, preview/run mismatch, idempotent reruns, leftover files and failed file steps, de-identification, tombstones, audit integrity (nothing deleted, personal values redacted), audit-log and disabled-account categories.
 - `03_workflows` — enrollment, guardian verification/revocation, role assignment (escalation, self-grant, account type), delegation, timetable publishing and freezing, year activation, settings validation, activation codes (single use, lockout), sign-in throttle, account disabling with session revocation.
 
 Each file truncates the school tables inside its own transaction and rolls back, so the suite runs on an empty or a seeded database.

@@ -7,6 +7,7 @@ import { useQuery } from '@/lib/useQuery';
 import { fmtDate, type PageProps } from '@/lib/format';
 import { adminCounts, type CountKey } from '@/services/live/access';
 import { getSchoolProfile, listAcademicYears } from '@/services/live/school';
+import { getRetentionPreview } from '@/services/live/retention';
 
 interface StatDef { key: CountKey; label: string; icon: ReactNode; page?: string; visible: (can: (p: string) => boolean) => boolean }
 
@@ -22,22 +23,34 @@ const STATS: StatDef[] = [
 export function AdminOverview({ onNavigate }: PageProps) {
   const { can } = useAuth();
   const stats = STATS.filter((s) => s.visible(can));
+  const canRetention = can('retention.manage');
   const data = useQuery(async () => {
-    const [counts, years, profile] = await Promise.all([adminCounts(stats.map((s) => s.key)), listAcademicYears(), getSchoolProfile()]);
-    return { counts, activeYear: years.find((y) => y.status === 'active') ?? null, profile };
-  }, [stats.map((s) => s.key).join()]);
+    const [counts, years, profile, retention] = await Promise.all([
+      adminCounts(stats.map((s) => s.key)), listAcademicYears(), getSchoolProfile(),
+      canRetention ? getRetentionPreview() : Promise.resolve(null),
+    ]);
+    const unconfiguredRetention = retention?.filter((c) => !c.is_technical && !c.configured).length ?? 0;
+    return { counts, activeYear: years.find((y) => y.status === 'active') ?? null, profile, unconfiguredRetention };
+  }, [stats.map((s) => s.key).join(), canRetention]);
 
   return (
     <div>
       <Header title="Administration" subtitle="School configuration, people and access. Figures come directly from the school database." />
       <AsyncState query={data}>
-        {({ counts, activeYear, profile }) => (
+        {({ counts, activeYear, profile, unconfiguredRetention }) => (
           <div className="space-y-6">
             {(!profile || !activeYear) && (
               <Notice tone="warning">
                 <b>Setup is not complete.</b>{' '}
                 {!profile && <>Enter the school profile. </>}
                 {!activeYear && <>Create and activate the current academic year.</>}
+              </Notice>
+            )}
+            {unconfiguredRetention > 0 && (
+              <Notice tone="warning">
+                <b>Data retention is not configured</b> for {unconfiguredRetention} personal-data categor{unconfiguredRetention === 1 ? 'y' : 'ies'}.{' '}
+                Set periods from the school's records policy before go-live.{' '}
+                <button type="button" className="underline font-medium" onClick={() => onNavigate('retention')}>Open data retention</button>
               </Notice>
             )}
             {stats.length > 0 && (

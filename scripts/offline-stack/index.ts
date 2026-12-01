@@ -12,6 +12,17 @@ const routes: Record<string, string> = {
   '/storage/v1': Deno.env.get('STORAGE_UPSTREAM') ?? 'http://supabase_storage_innosysedu:5000',
 };
 
+// No pooled keep-alive connections to upstreams: a pooled connection that an
+// upstream closed for idleness made requests fail intermittently. A fresh
+// connection per request is fine for local development.
+const upstreamClient = (() => {
+  try {
+    return (Deno as unknown as { createHttpClient(o: Record<string, unknown>): unknown }).createHttpClient({ poolMaxIdlePerHost: 0 });
+  } catch {
+    return undefined;
+  }
+})();
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -51,6 +62,8 @@ async function runFunction(name: string, req: Request): Promise<Response> {
   return new Response(res.body, { status: res.status, headers: out });
 }
 
+console.log(`gateway: upstream connection pooling ${upstreamClient ? 'disabled' : 'unchanged (createHttpClient unavailable)'}`);
+
 Deno.serve({ port: 8000 }, async (req) => {
   const url = new URL(req.url);
   const fn = url.pathname.match(/^\/functions\/v1\/([^/]+)/);
@@ -79,7 +92,7 @@ Deno.serve({ port: 8000 }, async (req) => {
 
   const safe = req.method === 'GET' || req.method === 'HEAD';
   const body = safe ? undefined : await req.arrayBuffer();
-  const send = () => fetch(target, { method: req.method, headers, body, redirect: 'manual' });
+  const send = () => fetch(target, { method: req.method, headers, body, redirect: 'manual', ...(upstreamClient ? { client: upstreamClient } : {}) } as RequestInit);
 
   try {
     let upstream: Response;

@@ -104,6 +104,72 @@ check(access.json?.student_id === studentId && access.json?.profile?.account_typ
 const visible = await call(`/rest/v1/students?select=id`, { method: 'GET', token: studentToken });
 check(visible.status === 200 && visible.json.length === 1 && visible.json[0].id === studentId, 'the student sees only their own record', visible);
 
+// --- Security review of internal student auth emails (docs/backend/authentication.md) ---
+const jwtPayload = (t) => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+const internalEmail = jwtPayload(studentToken).email ?? '';
+check(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@students\.internal\.invalid$/.test(internalEmail),
+  'internal email is a random UUIDv4 at a reserved, undeliverable domain', internalEmail);
+check(!internalEmail.toLowerCase().includes(studentNo.toLowerCase()) && !/integration|student/i.test(internalEmail.split('@')[0]),
+  'internal email contains no student number or name');
+
+const authTable = await call('/rest/v1/users?select=email', { method: 'GET', token: studentToken });
+check(authTable.status >= 400, 'the auth schema (other users\' emails) is not reachable through the API', authTable);
+const profileEmail = await call('/rest/v1/profiles?select=email', { method: 'GET', token: registrar });
+check(profileEmail.status >= 400, 'profiles expose no email column, even to staff', profileEmail);
+
+const wrongInternal = await call('/auth/v1/token?grant_type=password', { body: { email: internalEmail, password: 'Wrong-pass99' } });
+const wrongRandom = await call('/auth/v1/token?grant_type=password', { body: { email: `${crypto.randomUUID()}@students.internal.invalid`, password: 'Wrong-pass99' } });
+check(wrongInternal.status === wrongRandom.status && wrongInternal.json?.error_code === wrongRandom.json?.error_code,
+  'direct password attempts cannot tell an existing internal email from a random one', { wrongInternal, wrongRandom });
+
+const emailChange = await call('/auth/v1/user', { method: 'PUT', token: studentToken, body: { email: 'attacker@example.org' } });
+const afterChange = await fn('student-sign-in', { student_no: studentNo, password: 'Brand-new-pass9' });
+check(afterChange.status === 200 && jwtPayload(afterChange.json.session.access_token).email === internalEmail,
+  'a student cannot move the login to an address they control (email change never completes)', { emailChange: emailChange.status });
+
+const recoverExisting = await call('/auth/v1/recover', { body: { email: internalEmail } });
+const recoverRandom = await call('/auth/v1/recover', { body: { email: `${crypto.randomUUID()}@students.internal.invalid` } });
+check(recoverExisting.status === recoverRandom.status,
+  'email-based password recovery does not reveal whether an internal email exists', { recoverExisting, recoverRandom });
+
+// --- Auth emails are suppressed by the send-email hook; approved workflows must still work ---
+const admin = await staffToken('admin@dev.invalid');
+const auditBefore = await call('/rest/v1/audit_log?select=id&action=eq.auth_email.suppressed', { method: 'GET', token: admin });
+const otpExisting = await call('/auth/v1/otp', { body: { email: 'teacher1@dev.invalid', create_user: false } });
+const otpUnknown = await call('/auth/v1/otp', { body: { email: `nobody-${Date.now()}@example.org`, create_user: false } });
+check(otpExisting.status === 200, 'magic-link requests are accepted but nothing is sent (suppressed)', otpExisting);
+// Known platform limitation (docs/backend/authentication.md): for a real email address, Supabase Auth's
+// magic-link endpoint answers 200 for an existing account and 422 for an unknown one. Nothing is ever
+// sent (hook), so it confirms existence only; it is rate limited per IP. Reported, not hidden.
+check(otpUnknown.status === 422 || otpUnknown.status === 200, 'magic-link requests for unknown addresses send nothing', otpUnknown);
+if (otpUnknown.status !== otpExisting.status) {
+  console.log(`note KNOWN LIMITATION: magic-link endpoint distinguishes existing (${otpExisting.status}) from unknown (${otpUnknown.status}) email addresses`);
+}
+const auditAfter = await call('/rest/v1/audit_log?select=id,details&action=eq.auth_email.suppressed', { method: 'GET', token: admin });
+check(auditAfter.json?.length > (auditBefore.json?.length ?? 0) && auditAfter.json.some((e) => e.details?.email_action_type),
+  'every suppressed Auth email is recorded in the audit log', { before: auditBefore.json?.length, after: auditAfter.json?.length });
+
+// Staff onboarding with emails suppressed: record → invitation → activation by email → sign-in.
+const staffEmail = `staff-${Date.now().toString(36)}@dev.invalid`;
+const staffRecord = await call('/rest/v1/staff', {
+  token: admin, headers: { Prefer: 'return=representation' },
+  body: { staff_no: `IT-S-${Date.now().toString(36).toUpperCase()}`, first_name: 'Onboarding', last_name: 'Teacher', email: staffEmail },
+});
+check(staffRecord.status === 201, 'administrator creates a staff record', staffRecord);
+const staffInvite = await fn('invite-user', { account_type: 'staff', record_id: staffRecord.json?.[0]?.id }, admin);
+check(staffInvite.status === 201 && staffInvite.json?.activation?.code, 'administrator invites the staff member (no email needed)', staffInvite);
+const staffActivate = await fn('activate-account', { identifier: staffEmail.toUpperCase(), code: staffInvite.json?.activation?.code, new_password: 'Staff-pass99' });
+check(staffActivate.status === 200, 'the staff member activates with email and code', staffActivate);
+const staffLogin = await call('/auth/v1/token?grant_type=password', { body: { email: staffEmail, password: 'Staff-pass99' } });
+check(staffLogin.status === 200 && staffLogin.json?.access_token, 'the staff member signs in with email and password', staffLogin);
+const staffNoRole = await call('/rest/v1/rpc/get_my_access', { token: staffLogin.json?.access_token, body: {} });
+check(staffNoRole.json?.profile?.account_type === 'staff' && staffNoRole.json?.roles?.length === 0,
+  'a new staff account has no role until an administrator assigns one', staffNoRole);
+const staffRecovery = await call('/rest/v1/rpc/issue_activation_code', { token: admin, body: { p_profile_id: staffInvite.json?.profile_id, p_purpose: 'recovery' } });
+const staffRecovered = await fn('activate-account', { identifier: staffEmail, code: staffRecovery.json?.code, new_password: 'Staff-pass100' });
+const staffNewLogin = await call('/auth/v1/token?grant_type=password', { body: { email: staffEmail, password: 'Staff-pass100' } });
+check(staffRecovered.status === 200 && staffNewLogin.status === 200, 'staff password recovery by school-issued code works', { staffRecovered, staffNewLogin: staffNewLogin.status });
+
 const recovery = await call('/rest/v1/rpc/issue_activation_code', { token: registrar, body: { p_profile_id: access.json?.profile?.id, p_purpose: 'recovery' } });
 check(recovery.status === 200 && recovery.json?.code, 'registrar issues a recovery code', recovery);
 const recovered = await fn('activate-account', { identifier: studentNo, code: recovery.json?.code, new_password: 'Recovered-pass9' });

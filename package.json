@@ -12,7 +12,7 @@
     "db:test": "bash scripts/db-test.sh",
     "check:secrets": "bash scripts/check-secrets.sh",
     "test:unit": "node --test \"src/**/*.test.ts\"",
-    "test:integration": "node scripts/integration/auth-lifecycle.mjs",
+    "test:integration": "node scripts/integration/auth-lifecycle.mjs && node scripts/integration/retention.mjs",
     "test:e2e": "node scripts/e2e/live.e2e.mjs && node scripts/e2e/demo.e2e.mjs",
     "test": "npm run test:unit && npm run db:test",
     "stack:offline": "bash scripts/offline-stack/start.sh"

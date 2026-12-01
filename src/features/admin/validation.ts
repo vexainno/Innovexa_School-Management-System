@@ -46,3 +46,22 @@ export function passwordProblem(password: string, confirm: string, live: boolean
   if (password !== confirm) return 'The two passwords do not match.';
   return null;
 }
+
+/**
+ * Retention period form. Returns the parsed number of months, or an error.
+ * An empty period means "not configured"; a period always needs its basis.
+ */
+export function parseRetentionPolicy(months: string, basis: string): { months: number | null; error: string | null } {
+  const m = months.trim();
+  if (m === '') return { months: null, error: null };
+  if (!/^\d+$/.test(m)) return { months: null, error: 'Enter the period as a whole number of months.' };
+  const n = Number(m);
+  if (n < 1 || n > 1200) return { months: null, error: 'The period must be between 1 and 1200 months.' };
+  if (!basis.trim()) return { months: null, error: 'Record the school policy or legal basis for this period.' };
+  return { months: n, error: null };
+}
+
+/** A run is confirmed by typing the number of records the preview showed. */
+export function confirmsCount(typed: string, due: number): boolean {
+  return typed.trim() !== '' && /^\d+$/.test(typed.trim()) && Number(typed.trim()) === due;
+}

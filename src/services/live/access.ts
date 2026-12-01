@@ -19,6 +19,7 @@ interface AccountQueryRow extends Omit<AccountRow, 'grants'> {
 export async function listAccounts(): Promise<AccountRow[]> {
   const rows = unwrap(await db().from('profiles')
     .select('id, display_name, account_type, status, disabled_reason, created_at, user_roles!user_roles_profile_id_fkey(id, revoked_at, expires_at, roles(key, name))')
+    .neq('status', 'deleted') // tombstones of deleted logins are not accounts
     .order('display_name')) as unknown as AccountQueryRow[];
   return rows.map(({ user_roles, ...p }) => ({
     ...p,

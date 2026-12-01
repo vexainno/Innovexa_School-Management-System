@@ -89,7 +89,8 @@ and removes the sample-store code it replaces.
 | # | Stage | Depends on | Notes |
 |---|---|---|---|
 | ✅ 1 | Foundation: schema, RLS, auth, storage | — | done |
-| ✅ 2 | Live authentication + school administration | 1 | done (this stage) |
+| ✅ 2 | Live authentication + school administration | 1 | done |
+| ✅ 2b | Data retention, legal holds, Auth email suppression | 2 | done; periods await the school's records policy |
 | 3 | Academic structure UI: grade levels, class sections, subjects, rooms, teaching assignments | 2 | tables exist; screens to connect (academic officer workspace) |
 | 4 | Student records: registration, guardians and verification, enrollment, promotion, transfers, withdrawals, bulk import | 3 | registrar workspace; `bulk-import` Edge Function |
 | 5 | Timetable builder on `timetable_versions/slots` | 3 | VP workspace |
@@ -102,7 +103,7 @@ and removes the sample-store code it replaces.
 | 12 | Library | 4 | |
 | 13 | Announcements, notifications (in-app), parent-teacher messaging (setting-gated), admissions register | 4 | email/SMS only after a provider is authorized |
 | 14 | Dashboards and reports on real data | 6–13 | |
-| 15 | Retention and deletion policies, backup/restore drill, staging deployment, production readiness review | all | includes self-hosting the web fonts: `index.html` loads Google Fonts render-blocking, which slows first load on poor connections |
+| 15 | Retention and deletion policies, backup/restore drill, staging deployment, production readiness review | all | includes self-hosting the web fonts (they already load without blocking start-up; self-hosting removes the external request entirely) |
 
 Not before explicit authorization: real payment processing, live email/SMS, public online admissions, production
 infrastructure that costs money.
@@ -112,4 +113,6 @@ infrastructure that costs money.
 - Create the Supabase and Vercel accounts/projects for staging (see `docs/deployment/new-school.md`); no secrets in chat.
 - Confirm: accept the internal student email inside the access token (docs/backend/authentication.md, limitation 1).
 - First school's configuration: grade levels, terms, subjects, grading scale and weights, fee categories, attendance mode.
-- Retention periods for former students' and staff records (needed for stage 15).
+- Retention periods and their basis for each personal-data category (screen ready: Administration → Data Retention).
+- Create the staging Supabase project (separate from production `dbrekedwehjqbikfbhhy`, which stays untouched until an authorized release).
+- Optional: approve Auth CAPTCHA (Cloudflare Turnstile) to close the magic-link existence check (docs/backend/authentication.md, limitation 2).
