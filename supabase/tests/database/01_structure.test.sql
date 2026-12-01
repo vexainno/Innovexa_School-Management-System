@@ -8,7 +8,7 @@ set search_path = public, extensions;
 truncate public.school_profile, public.school_settings, public.academic_years, public.grade_levels,
          public.subjects, public.rooms, public.staff, public.students, public.guardians cascade;
 
-select plan(18);
+select plan(19);
 
 -- Core tables exist ----------------------------------------------------
 select is(
@@ -37,6 +37,17 @@ select is(
            or has_table_privilege('anon', c.oid, 'UPDATE')
            or has_table_privilege('anon', c.oid, 'DELETE'))),
   '', 'anon has no privileges on any public table');
+
+-- Trusted server code (Edge Functions) can use every application table ------
+select is(
+  (select coalesce(string_agg(c.relname, ', '), '')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r'
+      and not (has_table_privilege('service_role', c.oid, 'SELECT')
+               and has_table_privilege('service_role', c.oid, 'INSERT')
+               and has_table_privilege('service_role', c.oid, 'UPDATE')
+               and has_table_privilege('service_role', c.oid, 'DELETE'))),
+  '', 'service_role can read and write every public table');
 
 -- Only the branding RPC is callable without signing in ---------------------
 select is(

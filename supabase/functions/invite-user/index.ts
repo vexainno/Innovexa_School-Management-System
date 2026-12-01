@@ -37,11 +37,14 @@ Deno.serve(handler(async (req) => {
   if (!can) return fail(req, 403, 'forbidden', 'You do not have permission to create this account');
 
   const admin = adminClient();
-  const { data: person, error: personError } = await admin
+  // Students have no email column: they sign in with their student number.
+  const columns = type === 'student' ? 'id, profile_id, first_name, last_name' : 'id, profile_id, first_name, last_name, email';
+  const { data, error: personError } = await admin
     .from(TABLE[type])
-    .select('id, profile_id, first_name, last_name, email')
+    .select(columns)
     .eq('id', recordId)
     .maybeSingle();
+  const person = data as { profile_id: string | null; first_name: string; last_name: string; email?: string | null } | null;
   if (personError) throw personError;
   if (!person) return fail(req, 404, 'not_found', 'Record not found');
   if (person.profile_id) return fail(req, 409, 'already_has_account', 'This person already has an account');

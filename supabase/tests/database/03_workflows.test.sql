@@ -86,7 +86,7 @@ create temp table code_holder (label text primary key, code text);
 grant all on code_holder to authenticated, service_role;
 insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), tests.uid('teacher_b'), now(), now());
 
-select plan(63);
+select plan(66);
 
 -- ======================================================= enrollment
 select tests.act_as('registrar');
@@ -328,6 +328,26 @@ set local role authenticated;
 select is(public.get_my_access() -> 'permissions', '[]'::jsonb, 'a disabled account has no permissions');
 select is((select count(*)::int from public.students), 0, 'a disabled account sees no students');
 reset role;
+
+-- ============================== auth metadata → profile (two-step admin create)
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('two_step'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'two-step@test.invalid', '{"provider":"email"}', '{}', now(), now());
+update auth.users
+   set raw_app_meta_data = raw_app_meta_data || '{"account_type":"student","display_name":"Two Step","status":"invited"}'
+ where id = tests.uid('two_step');
+select is((select account_type || '/' || status || '/' || display_name from public.profiles where id = tests.uid('two_step')),
+  'student/invited/Two Step', 'metadata written after insert sets the type of an unclaimed profile');
+
+insert into public.students (student_no, first_name, last_name, profile_id)
+values ('S-TWO', 'Two', 'Step', tests.uid('two_step'));
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"account_type":"staff"}' where id = tests.uid('two_step');
+select is((select account_type from public.profiles where id = tests.uid('two_step')), 'student',
+  'once linked to a record, metadata can no longer change the account type');
+
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"account_type":"guardian"}' where id = tests.uid('teacher_a');
+select is((select account_type from public.profiles where id = tests.uid('teacher_a')), 'staff',
+  'an account holding roles keeps its type');
 
 select * from finish();
 rollback;
