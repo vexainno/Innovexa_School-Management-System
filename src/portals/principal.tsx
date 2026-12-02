@@ -3,18 +3,14 @@ import {
   Award, BookOpenCheck, CalendarCheck, CheckCircle2, ClipboardCheck, Download, FileBarChart, GraduationCap,
   HeartHandshake, Printer, ShieldAlert, Users, UserCheck, Wallet,
 } from 'lucide-react';
-import {
-  actions, activeStudents, allSections, attendanceSummary, batchStage, BATCH_LABEL, CATEGORY_LABEL, categoryFor, className,
-  feeAccount, financeSummary, fmtDate, gradesOf, lastSchoolDay, money, roster, schoolDays, schoolPerformance, sectionsOf,
-  staffName, studentAttendance, studentAverage, studentById, teachers, useSchool, GRADEBOOK_LABEL,
-} from '@/store/store';
+import { BATCH_LABEL, CATEGORY_LABEL, GRADEBOOK_LABEL, actions, activeStudents, allSections, attendanceSummary, batchStage, categoryFor, className, feeAccount, financeSummary, fmtDate, gradesOf, lastSchoolDay, money, periodNow, resultsPeriod, roster, schoolDays, schoolPerformance, sectionsOf, MARKS_STATE_LABEL, activeDelegation, staffName, studentAttendance, studentAverage, studentById, teachers, useSchool } from '@/store/store';
 import type { Gradebook } from '@/store/types';
 import { downloadCsv, printHtml, tableHtml } from '@/store/files';
 import {
-  CAT_COLORS, Card, ClassSectionPicker, ColumnPairs, Dialog, Header, Meter, Notice, Pill, SearchBox, StackedBars, Stat, Table, Tabs, catTone,
+  CAT_COLORS, Card, ClassSectionPicker, ColumnPairs, Dialog, Field, Header, Meter, Notice, Pill, SearchBox, StackedBars, Stat, Table, Tabs, catTone,
 } from '@/components/kit';
 import { ReportCardView } from '@/components/ReportCard';
-import { AttendanceHistory, GradebookDialog, StudentProfileDialog, gradebookTone } from './common';
+import { AttendanceHistory, ChangePasswordCard, GradebookDialog, StudentProfileDialog, gradebookTone } from './common';
 import { ContactLinks, greeting, useMe, type PageProps } from './shared';
 
 /* ================================ DASHBOARD ================================ */
@@ -35,15 +31,15 @@ export function PrincipalOverview({ onNavigate }: PageProps) {
   const perfTone = perf.category === 'good' ? 'success' : perf.category === 'moderate' ? 'warning' : 'error';
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title={greeting(me.name)} subtitle={`${s.school.name} · ${s.school.academicYear} Academic Year${s.school.currentPeriod ? ` · ${s.school.currentPeriod}` : ''}`} />
+      <Header title={greeting(me.name)} subtitle={`${s.school.name} · ${s.school.academicYear} Academic Year${periodNow(s) ? ` · ${periodNow(s)}` : ''}`} />
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Stat label="Total Students" value={students.length} sub={`${allSections(s).length} class sections · ${students.filter((x) => x.gender === 'F').length} girls, ${students.filter((x) => x.gender === 'M').length} boys`} icon={<Users className="w-5 h-5" />} onClick={() => onNavigate('student-management')}
           footer={<div className="flex items-end gap-1 h-8">{gradesOf(s).map((g) => { const n = roster(s, g).length; return <span key={g} title={`Grade ${g}: ${n}`} className="flex-1 bg-navy-200 rounded-t" style={{ height: `${(n / 60) * 100}%` }} />; })}</div>} />
         <Stat label="Teaching Staff" value={teacherCount} sub={`${s.staffAttendance.filter((a) => a.date === today && ['present', 'late'].includes(a.status) && teachers(s).some((t) => t.id === a.staffId)).length} reported to school today`} icon={<UserCheck className="w-5 h-5" />} onClick={() => onNavigate('staff-management')} />
-        <Stat label="Fee Collection" value={money(fin.income)} sub={`${money(fin.collectedThisMonth)} collected this month`} icon={<Wallet className="w-5 h-5" />} tone="success" onClick={() => onNavigate('financial-overview')} />
+        <Stat label="Fee Collection" value={money(fin.income)} sub={fin.collectedThisMonth ? `${money(fin.collectedThisMonth)} collected this month` : `Nothing yet this month${s.payments.length ? ` · last payment ${fmtDate(s.payments.map((p) => p.date).sort().slice(-1)[0])}` : ''}`} icon={<Wallet className="w-5 h-5" />} tone="success" onClick={() => onNavigate('financial-overview')} />
         <Stat label="Attendance Rate" value={`${weekAtt.rate}%`} sub={`This week, whole school · ${todayAtt.present + todayAtt.late} present today`} icon={<CalendarCheck className="w-5 h-5" />} tone="accent" onClick={() => onNavigate('attendance-reports')}
           footer={<Meter value={weekAtt.rate} tone="#d97706" />} />
-        <Stat label="Academic Performance" value={`${perf.overall}%`} sub={<Pill tone={perfTone}>{CATEGORY_LABEL[perf.category]}</Pill>} icon={<GraduationCap className="w-5 h-5" />} tone={perfTone} onClick={() => onNavigate('academic-overview')}
+        <Stat label="Academic Performance" value={`${perf.overall}%`} sub={<><Pill tone={perfTone}>{CATEGORY_LABEL[perf.category]}</Pill><span className="block mt-1 text-xs text-navy-500">Approved marks for {perf.coverage.withMarks} of {perf.coverage.students} students{perf.coverage.students > perf.coverage.withMarks ? ` · ${perf.coverage.students - perf.coverage.withMarks} not yet approved` : ''}</span></>} icon={<GraduationCap className="w-5 h-5" />} tone={perfTone} onClick={() => onNavigate('academic-overview')}
           footer={<Meter value={perf.overall} tone={CAT_COLORS[perf.category]} />} />
         <Stat label="Pending Gradebooks" value={pending} sub="Submitted by teachers, awaiting your approval" icon={<ClipboardCheck className="w-5 h-5" />} tone={pending ? 'warning' : 'navy'} onClick={() => onNavigate('exams-results')} />
         <Stat label="Approved Grades" value={approved} sub={`${awaitingReview} report-card batch${awaitingReview === 1 ? '' : 'es'} awaiting release authorization`} icon={<Award className="w-5 h-5" />} tone="success" onClick={() => onNavigate('report-card-approvals')} />
@@ -51,10 +47,10 @@ export function PrincipalOverview({ onNavigate }: PageProps) {
       </div>
 
       <div className="grid xl:grid-cols-[1.4fr_1fr] gap-6">
-        <Card title="Student performance by class" subtitle={`At-risk below ${s.grading.atRiskBelow}%, moderate ${s.grading.atRiskBelow}–${s.grading.goodFrom - 1}%, good/excellent ${s.grading.goodFrom}%+. Click a class for its sections.`}>
+        <Card title="Student performance by class" subtitle={`Approved marks only. At-risk below ${s.grading.atRiskBelow}%, moderate ${s.grading.atRiskBelow}–${s.grading.goodFrom - 1}%, good/excellent ${s.grading.goodFrom}%+. Grey: students whose gradebooks are not yet approved. Click a class for its sections.`}>
           <StackedBars
-            rows={perf.byGrade.map((g) => ({ label: `Grade ${g.grade}`, values: [g.at_risk, g.moderate, g.good] }))}
-            series={[{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }]}
+            rows={perf.byGrade.map((g) => ({ label: `Grade ${g.grade}`, values: [g.at_risk, g.moderate, g.good, g.noMarks] }))}
+            series={[{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }, { name: 'No approved marks yet', color: '#cbd5e1' }]}
             onSelect={(i) => onNavigate(`academic-overview:${perf.byGrade[i].grade}`)}
           />
         </Card>
@@ -62,7 +58,7 @@ export function PrincipalOverview({ onNavigate }: PageProps) {
           <div className="space-y-3">
             {perf.byGrade.map((g) => (
               <button key={g.grade} type="button" onClick={() => onNavigate(`academic-overview:${g.grade}`)} className="w-full text-left">
-                <div className="flex justify-between text-sm mb-1"><span className="font-medium text-navy-800">Grade {g.grade}</span><span className="text-navy-600">{g.avg}%</span></div>
+                <div className="flex justify-between text-sm mb-1"><span className="font-medium text-navy-800">Grade {g.grade}</span><span className="text-navy-600">{g.students - g.noMarks ? `${g.avg}%` : 'No approved marks'}<span className="text-xs text-navy-400"> · {g.students - g.noMarks} of {g.students} students</span></span></div>
                 <Meter value={g.avg} tone={CAT_COLORS[categoryFor(g.avg, s.grading)]} />
               </button>
             ))}
@@ -72,6 +68,9 @@ export function PrincipalOverview({ onNavigate }: PageProps) {
     </div>
   );
 }
+
+/** Name recorded on approvals: the Principal, or a delegate acting on the Principal's behalf. */
+const actorName = (me: { name: string; role: string }) => (me.role === 'principal' ? me.name : `${me.name}, on behalf of the Principal`);
 
 /* ============================ SCHOOL INFORMATION ============================ */
 
@@ -92,7 +91,7 @@ export function SchoolInformation({ onNavigate }: PageProps) {
         <Card title="Academic year" action={<button type="button" className="btn-secondary text-sm" onClick={() => onNavigate('settings')}>Settings</button>}>
           <p className="text-2xl font-bold text-navy-900">{s.school.academicYear}</p>
           <p className="text-sm text-navy-500">{fmtDate(year?.start)} – {fmtDate(year?.end)}</p>
-          <p className="text-sm mt-2">Current period: <b>{s.school.currentPeriod ?? 'Not configured'}</b></p>
+          <p className="text-sm mt-2">Current period: <b>{periodNow(s) ?? 'Not configured'}</b> · Results being processed: <b>{resultsPeriod(s) ?? 'Not configured'}</b></p>
           <p className="text-xs text-navy-400 mt-1">Periods are configured by the Academic Officer. Terms are shown only once the school sets its current period.</p>
           <div className="mt-4 grid grid-cols-3 gap-3 text-center">
             <div className="rounded-lg bg-navy-50 p-3"><p className="text-xl font-bold">{gradesOf(s).length}</p><p className="text-xs text-navy-500">Classes</p></div>
@@ -245,12 +244,13 @@ export function AcademicOverview({ param }: PageProps) {
   const [grade, setGrade] = useState<number | null>(param ? Number(param) : null);
   const [section, setSection] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'at_risk' | 'moderate' | 'good'>('all');
+  const [filter, setFilter] = useState<'all' | 'at_risk' | 'moderate' | 'good' | 'none'>('all');
   const rows = perf.rows.filter((r) => (grade == null || r.st.grade === grade) && (section == null || r.st.section === section));
-  const shown = rows.filter((r) => filter === 'all' || categoryFor(r.avg, s.grading) === filter).sort((a, b) => a.avg - b.avg);
+  const shown = filter === 'none' ? [] : rows.filter((r) => filter === 'all' || categoryFor(r.avg, s.grading) === filter).sort((a, b) => a.avg - b.avg);
+  const noMarks = filter === 'all' || filter === 'none' ? perf.missing.filter((r) => (grade == null || r.st.grade === grade) && (section == null || r.st.section === section)) : [];
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title="Academic Overview" subtitle={`School average ${perf.overall}% (${CATEGORY_LABEL[perf.category]}). Based on teacher-submitted subject totals.`} />
+      <Header title="Academic Overview" subtitle={`School average ${perf.overall}% (${CATEGORY_LABEL[perf.category]}), from approved marks for ${perf.coverage.withMarks} of ${perf.coverage.students} students. ${perf.coverage.awaiting} students' marks await your approval; ${perf.coverage.notSubmitted} students' gradebooks are not yet submitted.`} />
       <div className="grid md:grid-cols-4 gap-4">
         <Stat label="School average" value={`${perf.overall}%`} icon={<GraduationCap className="w-5 h-5" />} />
         {(['at_risk', 'moderate', 'good'] as const).map((c) => (
@@ -259,16 +259,16 @@ export function AcademicOverview({ param }: PageProps) {
       </div>
       <Card title={grade == null ? 'By class' : `Grade ${grade} by section`}>
         {grade == null ? (
-          <StackedBars rows={perf.byGrade.map((g) => ({ label: `Grade ${g.grade}`, values: [g.at_risk, g.moderate, g.good] }))}
-            series={[{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }]}
+          <StackedBars rows={perf.byGrade.map((g) => ({ label: `Grade ${g.grade}`, values: [g.at_risk, g.moderate, g.good, g.noMarks] }))}
+            series={[{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }, { name: 'No approved marks yet', color: '#cbd5e1' }]}
             onSelect={(i) => setGrade(perf.byGrade[i].grade)} />
         ) : (
           <>
             <StackedBars rows={sectionsOf(s, grade).map((sec) => {
               const r = perf.rows.filter((x) => x.st.grade === grade && x.st.section === sec);
               const c = (k: 'at_risk' | 'moderate' | 'good') => r.filter((x) => categoryFor(x.avg, s.grading) === k).length;
-              return { label: `${grade}${sec}`, values: [c('at_risk'), c('moderate'), c('good')] };
-            })} series={[{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }]}
+              return { label: `${grade}${sec}`, values: [c('at_risk'), c('moderate'), c('good'), perf.missing.filter((x) => x.st.grade === grade && x.st.section === sec).length] };
+            })} series={[{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }, { name: 'No approved marks yet', color: '#cbd5e1' }]}
               onSelect={(i) => setSection(sectionsOf(s, grade)[i])} />
             <button type="button" className="text-sm text-navy-600 mt-4" onClick={() => { setGrade(null); setSection(null); }}>← All classes</button>
           </>
@@ -277,7 +277,7 @@ export function AcademicOverview({ param }: PageProps) {
       <Card title={`Students ${grade ? `in Grade ${grade}${section ?? ''}` : 'school-wide'}`} action={
         <div className="flex flex-wrap gap-2">
           <ClassSectionPicker grade={grade} section={section} allowAllSections onChange={(g, sec) => { setGrade(g); setSection(sec); }} />
-          <label><span className="label">Category</span><select className="input py-2 text-sm" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="all">All</option><option value="at_risk">At-risk</option><option value="moderate">Moderate</option><option value="good">Good / Excellent</option></select></label>
+          <label><span className="label">Category</span><select className="input py-2 text-sm" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="all">All</option><option value="at_risk">At-risk</option><option value="moderate">Moderate</option><option value="good">Good / Excellent</option><option value="none">No approved marks yet</option></select></label>
         </div>
       }>
         <Table head={['Student', 'Class', 'Average', 'Category', '']}>
@@ -287,6 +287,14 @@ export function AcademicOverview({ param }: PageProps) {
           })}
         </Table>
         {shown.length > 80 && <p className="text-xs text-navy-400 mt-3">Showing 80 of {shown.length}. Narrow by class to see everyone.</p>}
+        {noMarks.length > 0 && (
+          <div className="mt-5">
+            <p className="text-sm font-semibold text-navy-800 mb-2">No approved marks yet ({noMarks.length})</p>
+            <Table head={['Student', 'Class', 'Marks', '']}>
+              {noMarks.slice(0, 80).map((r) => <tr key={r.st.id}><td className="font-medium">{r.st.name}</td><td>{className(r.st.grade, r.st.section)}</td><td><Pill tone={r.marks.state === 'awaiting_approval' ? 'warning' : 'muted'}>{MARKS_STATE_LABEL[r.marks.state]}</Pill><span className="block text-xs text-navy-500 mt-1">{r.marks.submitted} of {r.marks.subjects} subjects submitted · {r.marks.outstanding} not submitted</span></td><td><button type="button" className="text-sm text-navy-700 hover:underline" onClick={() => setOpen(r.st.id)}>View</button></td></tr>)}
+            </Table>
+          </div>
+        )}
       </Card>
       <StudentProfileDialog studentId={open} onClose={() => setOpen(null)} />
     </div>
@@ -500,7 +508,7 @@ export function ExamsResults() {
   const awaitingRelease = s.gradebooks.filter((g) => g.status === 'approved' && batchStage(s, g.grade, g.section) !== 'released').length;
   const released = s.gradebooks.filter((g) => batchStage(s, g.grade, g.section) === 'released').length;
   const sectionBooks = grade != null && section ? s.gradebooks.filter((g) => g.grade === grade && g.section === section) : [];
-  const approve = (g: Gradebook) => { actions.approveGradebook(g.id, me.name); setFlash(`${className(g.grade, g.section)} ${g.subject} approved. The Academic Officer has been notified.`); setOpenId(null); };
+  const approve = (g: Gradebook) => { actions.approveGradebook(g.id, actorName(me)); setFlash(`${className(g.grade, g.section)} ${g.subject} approved. The Academic Officer has been notified.`); setOpenId(null); };
   return (
     <div className="space-y-6 animate-fade-in">
       <Header title="Examination and Results" subtitle="Review gradebooks submitted by teachers. Choose a class, then a section, then open the gradebook." />
@@ -555,7 +563,7 @@ export function ExamsResults() {
       </> : undefined} />
       <Dialog open={!!returning} onClose={() => setReturning(null)} title="Return gradebook for correction" footer={<>
         <button type="button" className="btn-secondary" onClick={() => setReturning(null)}>Cancel</button>
-        <button type="button" className="btn-danger" disabled={reason.trim().length < 5} onClick={() => { if (returning) { actions.returnGradebook(returning.id, reason.trim(), me.name); setFlash(`${className(returning.grade, returning.section)} ${returning.subject} returned to ${staffName(s, returning.teacherId)}.`); } setReturning(null); }}>Return to teacher</button>
+        <button type="button" className="btn-danger" disabled={reason.trim().length < 5} onClick={() => { if (returning) { actions.returnGradebook(returning.id, reason.trim(), actorName(me)); setFlash(`${className(returning.grade, returning.section)} ${returning.subject} returned to ${staffName(s, returning.teacherId)}.`); } setReturning(null); }}>Return to teacher</button>
       </>}>
         <label className="block"><span className="label">Reason (sent to the teacher)</span><textarea className="input min-h-[100px]" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Final exam marks missing for two students." /></label>
       </Dialog>
@@ -593,7 +601,7 @@ export function ReportCardApprovals() {
         <Stat label="Released" value={released} sub={`${s.batches.filter((b) => b.status === 'released').length} class sections`} icon={<Award className="w-5 h-5" />} />
       </div>
       {flash && <Notice tone="success">{flash}</Notice>}
-      <Card title="Grades Awaiting Release Authorization" subtitle={`Academic year ${s.school.academicYear}${s.school.currentPeriod ? ` · ${s.school.currentPeriod}` : ''}`}>
+      <Card title="Grades Awaiting Release Authorization" subtitle={`Academic year ${s.school.academicYear}${resultsPeriod(s) ? ` · ${resultsPeriod(s)}` : ''}`}>
         <ClassSectionPicker grade={grade} section={section} onChange={(g, sec) => { setGrade(g); setSection(sec); }} />
         {grade != null && section && stage && (
           <div className="mt-5 space-y-4">
@@ -636,13 +644,13 @@ export function ReportCardApprovals() {
       </Dialog>
       <Dialog open={confirm} onClose={() => setConfirm(false)} title="Authorize release" footer={<>
         <button type="button" className="btn-secondary" onClick={() => setConfirm(false)}>Cancel</button>
-        <button type="button" className="btn-primary" onClick={() => { if (batch) { actions.authorizeRelease(batch.key, me.name); setFlash(`Release authorized for Grade ${grade}${section}. The Academic Officer has been notified.`); } setConfirm(false); }}>Authorize release</button>
+        <button type="button" className="btn-primary" onClick={() => { if (batch) { actions.authorizeRelease(batch.key, actorName(me)); setFlash(`Release authorized for Grade ${grade}${section}. The Academic Officer has been notified.`); } setConfirm(false); }}>Authorize release</button>
       </>}>
         <p className="text-sm text-navy-700">You are authorizing release of <b>{kids.length}</b> report cards for <b>Grade {grade}{section}</b>. The Academic Officer will then release each report card privately to the student and their linked guardians. Authorization does not publish the report cards by itself.</p>
       </Dialog>
       <Dialog open={returning} onClose={() => setReturning(false)} title={`Return Grade ${grade}${section} report cards`} footer={<>
         <button type="button" className="btn-secondary" onClick={() => setReturning(false)}>Cancel</button>
-        <button type="button" className="btn-danger" disabled={comment.trim().length < 5} onClick={() => { if (batch) { actions.returnBatch(batch.key, comment.trim(), me.name); setFlash(`Grade ${grade}${section} report cards returned to the Academic Officer.`); } setReturning(false); }}>Return for correction</button>
+        <button type="button" className="btn-danger" disabled={comment.trim().length < 5} onClick={() => { if (batch) { actions.returnBatch(batch.key, comment.trim(), actorName(me)); setFlash(`Grade ${grade}${section} report cards returned to the Academic Officer.`); } setReturning(false); }}>Return for correction</button>
       </>}>
         <label className="block"><span className="label">Corrections required</span><textarea className="input min-h-[100px]" value={comment} onChange={(e) => setComment(e.target.value)} /></label>
       </Dialog>
@@ -669,8 +677,13 @@ export function AdministrativeReports() {
   const reports = useMemo(() => [
     {
       id: 'enrollment', title: 'Enrollment report', desc: 'All enrolled students by class and section.',
-      header: ['Student ID', 'Name', 'Gender', 'Class', 'Year entered', 'Status', 'Guardian', 'Phone'],
-      rows: () => s.students.map((x) => [x.studentNo, x.name, x.gender, className(x.grade, x.section), x.yearEntered, x.status, x.guardianName, x.guardianPhone]),
+      header: ['Student ID', 'Name', 'Gender', 'Class', 'Year entered', 'Guardian', 'Phone'],
+      rows: () => activeStudents(s).map((x) => [x.studentNo, x.name, x.gender, className(x.grade, x.section), x.yearEntered, x.guardianName, x.guardianPhone]),
+    },
+    {
+      id: 'leavers', title: 'Transfers and withdrawals', desc: 'Students who left the school this year, with the reason.',
+      header: ['Student ID', 'Name', 'Last class', 'Status', 'Note'],
+      rows: () => s.students.filter((x) => x.status !== 'active').map((x) => [x.studentNo, x.name, className(x.grade, x.section), x.status, x.statusNote ?? '']),
     },
     {
       id: 'attendance', title: 'Attendance report (last 20 school days)', desc: 'Present, absent, late and rate per student.',
@@ -729,10 +742,28 @@ export function AdministrativeReports() {
 
 /* ================================== SETTINGS ================================== */
 
+const PRINCIPAL_ALERTS: [string, string, string[]][] = [
+  ['gradebooks', 'New gradebook submissions', ['exams-results']],
+  ['reportCards', 'Report cards ready for review', ['report-card-approvals']],
+  ['incidents', 'Serious incidents referred by the Dean', ['discipline-reports']],
+  ['finance', 'Financial reports from the Finance Director', ['financial-overview', 'financial-reports']],
+];
+
 export function PrincipalSettings() {
   const s = useSchool();
   const me = useMe();
-  const [prefs, setPrefs] = useState({ gradebooks: true, reportCards: true, incidents: true, finance: false });
+  const muted = new Set(s.userPrefs?.[me.id]?.muted ?? []);
+  const toggle = (links: string[], on: boolean) => {
+    const next = new Set(muted);
+    for (const l of links) { if (on) next.delete(l); else next.add(l); }
+    actions.setMutedNotifications(me.id, [...next]);
+  };
+  const vps = s.staff.filter((x) => x.position === 'Vice Principal');
+  const today = new Date().toISOString().slice(0, 10);
+  const current = (s.delegations ?? []).find((x) => !x.revokedAt && x.until >= today);
+  const [form, setForm] = useState({ to: vps[0]?.id ?? '', from: today, until: '', gradebooks: true, reportCards: true });
+  const maxUntil = (() => { const d = new Date(`${form.from}T12:00:00`); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })();
+  const valid = form.to && form.until && form.until >= form.from && form.until <= maxUntil && (form.gradebooks || form.reportCards);
   return (
     <div className="space-y-6 animate-fade-in">
       <Header title="Settings" />
@@ -741,25 +772,63 @@ export function PrincipalSettings() {
           <dl className="text-sm divide-y divide-navy-100">
             {[['Name', me.name], ['Email', me.email], ['Role', 'Principal'], ['School', s.school.name]].map(([k, v]) => <div key={k} className="grid grid-cols-[120px_1fr] py-2"><dt className="text-navy-500">{k}</dt><dd>{v}</dd></div>)}
           </dl>
-          <button type="button" className="btn-secondary text-sm mt-4" disabled title="Password changes are handled by the school's sign-in provider.">Change password</button>
-          <p className="text-xs text-navy-400 mt-1">Password changes will be available once school sign-in is connected.</p>
         </Card>
-        <Card title="Notify me about">
+        <ChangePasswordCard user={me} />
+        <Card title="Notify me about" subtitle="Saved for your account. Turning one off hides those notifications from your bell.">
           <div className="space-y-3">
-            {([['gradebooks', 'New gradebook submissions'], ['reportCards', 'Report cards ready for review'], ['incidents', 'Serious incidents referred by the Dean'], ['finance', 'Financial reports from the Finance Director']] as const).map(([k, label]) => (
-              <label key={k} className="flex items-center justify-between gap-3 text-sm"><span>{label}</span><input type="checkbox" checked={prefs[k]} onChange={(e) => setPrefs({ ...prefs, [k]: e.target.checked })} /></label>
+            {PRINCIPAL_ALERTS.map(([k, label, links]) => (
+              <label key={k} className="flex items-center justify-between gap-3 text-sm"><span>{label}</span><input type="checkbox" checked={!links.every((l) => muted.has(l))} onChange={(e) => toggle(links, e.target.checked)} /></label>
             ))}
           </div>
         </Card>
-        <Card title="Approval delegation">
-          <p className="text-sm text-navy-600">You hold final authority for gradebook approval and report-card release. No delegation is active.</p>
-          <p className="text-xs text-navy-400 mt-2">Delegations must be scoped and time-limited, and are recorded in the audit history.</p>
+        <Card title="Approval delegation" subtitle="For when you are away. Limited to 30 days, and every action is recorded as made on your behalf.">
+          {current ? (
+            <div className="space-y-3 text-sm">
+              <Notice tone="warning">{current.toName} can {current.scope.map((x) => (x === 'gradebooks' ? 'approve gradebooks' : 'authorize report-card release')).join(' and ')} from {fmtDate(current.from)} to {fmtDate(current.until)}.</Notice>
+              <button type="button" className="btn-secondary text-sm" onClick={() => actions.revokeDelegation(current.id, me.name)}>End delegation now</button>
+            </div>
+          ) : vps.length ? (
+            <div className="space-y-3">
+              <Field label="Delegate to"><select className="input" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })}>{vps.map((v) => <option key={v.id} value={v.id}>{v.name} (Vice Principal)</option>)}</select></Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="From"><input type="date" className="input" min={today} value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></Field>
+                <Field label="Until"><input type="date" className="input" min={form.from} max={maxUntil} value={form.until} onChange={(e) => setForm({ ...form, until: e.target.value })} /></Field>
+              </div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.gradebooks} onChange={(e) => setForm({ ...form, gradebooks: e.target.checked })} /> Approve or return teacher gradebooks</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.reportCards} onChange={(e) => setForm({ ...form, reportCards: e.target.checked })} /> Authorize or return report-card release</label>
+              <button type="button" className="btn-primary text-sm" disabled={!valid} onClick={() => { const v = vps.find((x) => x.id === form.to)!; actions.delegateApprovals({ toStaffId: v.id, toName: v.name, fromName: me.name, from: form.from, until: form.until, scope: [...(form.gradebooks ? ['gradebooks' as const] : []), ...(form.reportCards ? ['report_cards' as const] : [])] }); }}>Delegate</button>
+            </div>
+          ) : <p className="text-sm text-navy-500">There is no Vice Principal account to delegate to.</p>}
+          {(s.delegations ?? []).filter((x) => x !== current).slice(0, 3).map((x) => <p key={x.id} className="text-xs text-navy-500 mt-2">{x.toName}: {fmtDate(x.from)} – {fmtDate(x.until)}{x.revokedAt ? ` · ended by ${x.revokedBy}` : ''}</p>)}
         </Card>
         <Card title="Parent–teacher messaging">
           <label className="flex items-center justify-between gap-3 text-sm"><span>Allow parents to message their child's teachers</span><input type="checkbox" checked={s.school.parentTeacherMessaging} onChange={(e) => actions.setMessaging(e.target.checked)} /></label>
           <p className="text-xs text-navy-400 mt-2">School-controlled permission. Teachers only see threads about students they teach.</p>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** Vice Principal: the Principal's approval screens, while a delegation is active. */
+export function DelegatedApprovals() {
+  const s = useSchool();
+  const me = useMe();
+  const d = activeDelegation(s, me.id);
+  const [tab, setTab] = useState<'gradebooks' | 'report_cards'>(d?.scope[0] ?? 'gradebooks');
+  if (!d) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <Header title="Delegated Approvals" />
+        <Card><p className="text-sm text-navy-600">The Principal has not delegated any approvals to you. When they do, gradebook approval and report-card release appear here for the dates they choose.</p></Card>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <Notice tone="warning">Acting for {d.fromName} until {fmtDate(d.until)}. Everything you approve, return or authorize is recorded as made on behalf of the Principal.</Notice>
+      {d.scope.length > 1 && <Tabs tabs={[{ id: 'gradebooks', label: 'Gradebook approval' }, { id: 'report_cards', label: 'Report-card release' }]} value={tab} onChange={setTab} />}
+      {tab === 'gradebooks' && d.scope.includes('gradebooks') ? <ExamsResults /> : <ReportCardApprovals />}
     </div>
   );
 }

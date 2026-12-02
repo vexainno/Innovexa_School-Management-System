@@ -1,5 +1,4 @@
 
-import { getStudentRiskRecords } from '@/data/counselorWorkflow';
 
 export type StudentSupportNotificationStatus =
   | 'sent'
@@ -77,6 +76,8 @@ export function getStudentSupportNotificationsForStudent(
 
 export function createStudentSupportNotification(input: {
   studentId: string;
+  studentName: string;
+  className: string;
   title: string;
   message: string;
   nextSteps: string;
@@ -114,38 +115,11 @@ export function createStudentSupportNotification(input: {
     throw new Error('The counselor account could not be identified.');
   }
 
-  // A notification can only be created after a counselor has
-  // reviewed and recorded the student's support status.
-  const reviewedRecord = getStudentRiskRecords().find(
-    (record) => record.studentId === input.studentId
-  );
-
-  if (!reviewedRecord) {
-    throw new Error(
-      'A counselor-reviewed support record is required before notifying a student.'
-    );
-  }
-
-  if (
-    !reviewedRecord.reviewedAt ||
-    !reviewedRecord.reviewedBy
-  ) {
-    throw new Error(
-      'The student support record must be reviewed by an authorized counselor first.'
-    );
-  }
-
-  if (reviewedRecord.level === 'fine') {
-    throw new Error(
-      'A support notification cannot be created for a student currently marked as fine.'
-    );
-  }
-
   const notification: StudentSupportNotification = {
     id: createId(),
-    studentId: reviewedRecord.studentId,
-    studentName: reviewedRecord.studentName,
-    className: reviewedRecord.className,
+    studentId: input.studentId,
+    studentName: input.studentName,
+    className: input.className,
     title,
     message,
     nextSteps,

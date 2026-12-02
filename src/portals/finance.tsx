@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowDownCircle, ArrowUpCircle, Banknote, CheckCircle2, Download, Landmark, Printer, Receipt, Send, TrendingUp, Wallet } from 'lucide-react';
 import {
-  actions, activeStudents, className, feeAccount, financeSummary, fmtDate, gradesOf, money, studentById, useSchool,
+  actions, activeStudents, channelOf, recordedFor, className, feeAccount, financeSummary, fmtDate, gradesOf, money, studentById, useSchool,
 } from '@/store/store';
 import type { Payment, SchoolState } from '@/store/types';
 import { downloadCsv, esc, printHtml, tableHtml } from '@/store/files';
@@ -375,20 +375,66 @@ export function FinancialReports() {
   );
 }
 
+const CHANNELS = ['Bank deposit', 'Mobile money', 'Card', 'Cash deposits'] as const;
+
 export function Reconciliation() {
   const s = useSchool();
+  const me = useMe();
   const f = financeSummary(s);
-  const byMethod = (['Cash', 'Bank deposit', 'Mobile money', 'Card', 'Card (demo)', 'Mobile money (demo)'] as const).map((m) => ({ m, n: s.payments.filter((p) => p.method === m).length, total: s.payments.filter((p) => p.method === m).reduce((a, p) => a + p.amount, 0) }));
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const months = [...new Set([...s.payments.map((p) => p.date.slice(0, 7)), new Date().toISOString().slice(0, 7)])].sort().reverse().slice(0, 4);
+  const [month, setMonth] = useState(months[1] ?? months[0]);
+  const [entry, setEntry] = useState<Record<string, string>>({});
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [dep, setDep] = useState({ amount: '', slipRef: '', date: new Date().toISOString().slice(0, 10) });
+  const rec = (c: (typeof CHANNELS)[number]) => (s.reconciliations ?? []).find((r) => r.channel === c && r.month === month);
+  const monthLabel = (m: string) => new Date(`${m}-15`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const items = month ? s.payments.filter((p) => p.date.startsWith(month) && channelOf(p.method) !== 'Cash deposits' && !rec(channelOf(p.method))) : [];
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title="Reconciliation" subtitle="Match recorded receipts against bank and mobile-money statements." />
-      <div className="grid sm:grid-cols-3 gap-4"><Stat label="Bank balance (book)" value={money(f.bank)} /><Stat label="Cash on hand (to deposit)" value={money(f.cashOnHand)} tone="warning" /><Stat label="Cash position" value={money(f.cash)} tone="success" /></div>
-      <Card title="Receipts by payment channel">
-        <Table head={['Channel', 'Transactions', 'Recorded total', 'Matched to statement']}>{byMethod.map((r) => <tr key={r.m}><td>{r.m}</td><td>{r.n}</td><td>{money(r.total)}</td><td><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!checked[r.m]} onChange={(e) => setChecked({ ...checked, [r.m]: e.target.checked })} /> {checked[r.m] ? 'Reconciled' : 'Not yet'}</label></td></tr>)}</Table>
-      </Card>
-      <Card title="Unreconciled items">
-        <Table head={['Date', 'Receipt', 'Method', 'Reference', 'Amount']} empty="Nothing outstanding.">{s.payments.filter((p) => p.method !== 'Cash' && !checked[p.method]).slice(-10).reverse().map((p) => <tr key={p.id}><td>{fmtDate(p.date)}</td><td className="font-mono text-xs">{p.receiptNo}</td><td>{p.method}</td><td className="text-xs">{p.reference}</td><td>{money(p.amount)}</td></tr>)}</Table>
+      <Header title="Reconciliation" subtitle="Check what was recorded against the bank and mobile-money statements, one channel and month at a time." />
+      <div className="grid sm:grid-cols-3 gap-4">
+        <Stat label="Bank balance (book)" value={money(f.bank)} sub="opening balance + receipts + deposits − paid expenses" />
+        <Stat label="Cash in the Finance Office" value={money(f.cashOnHand)} sub={`${money(f.cashReceipts)} cash received − ${money(f.deposited)} deposited`} tone={f.cashOnHand > 0 ? 'warning' : 'success'} />
+        <Stat label="Cash position" value={money(f.cash)} tone="success" />
+      </div>
+      <div className="grid xl:grid-cols-[1fr_340px] gap-6">
+        <Card title={`Statements — ${monthLabel(month)}`} action={<select className="input py-1.5 text-sm" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select>}>
+          <Table head={['Channel', 'Recorded', 'Statement total', 'Difference', '']}>
+            {CHANNELS.map((c) => {
+              const recorded = recordedFor(s, c, month);
+              const done = rec(c);
+              const typed = entry[c] ?? '';
+              const diff = done ? done.statementTotal - done.recordedTotal : typed ? Number(typed) - recorded : null;
+              return (
+                <tr key={c}>
+                  <td className="font-medium">{c}{c === 'Cash deposits' && <span className="block text-xs text-navy-500">cash taken to the bank</span>}</td>
+                  <td>{money(recorded)}</td>
+                  <td>{!done && !recorded ? <span className="text-xs text-navy-400">No transactions</span> : done ? money(done.statementTotal) : <input className="input py-1.5 text-sm w-32" inputMode="decimal" value={typed} onChange={(e) => setEntry({ ...entry, [c]: e.target.value.replace(/[^\d.]/g, '') })} placeholder="From statement" aria-label={`${c} statement total`} />}</td>
+                  <td>{diff == null ? '—' : Math.abs(diff) < 1 ? <Pill tone="success">Matches</Pill> : <Pill tone="error">{diff > 0 ? '+' : '−'}{money(Math.abs(diff))}</Pill>}{done?.note && <span className="block text-xs text-navy-500 mt-1">{done.note}</span>}</td>
+                  <td className="whitespace-nowrap">{!done && !recorded ? null : done ? <span className="text-xs text-success-700">Reconciled {fmtDate(done.at)}<br /><span className="text-navy-400">{done.by}</span></span> : (
+                    <div className="flex flex-col gap-1">
+                      {typed && diff != null && Math.abs(diff) >= 1 && <input className="input py-1 text-xs" value={note[c] ?? ''} onChange={(e) => setNote({ ...note, [c]: e.target.value })} placeholder="Explain the difference" aria-label={`${c} difference note`} />}
+                      <button type="button" className="btn-secondary text-xs" disabled={!typed || (diff != null && Math.abs(diff) >= 1 && !(note[c] ?? '').trim())} onClick={() => actions.reconcile({ channel: c, month, recordedTotal: recorded, statementTotal: Number(typed), note: (note[c] ?? '').trim() || 'Matched.', by: me.name })}>Confirm</button>
+                    </div>
+                  )}</td>
+                </tr>
+              );
+            })}
+          </Table>
+          <p className="text-xs text-navy-500 mt-3">A difference must be explained before it is confirmed, and the Principal is notified of it.</p>
+        </Card>
+        <Card title="Record a cash deposit" subtitle="When cash from the safe is taken to the bank">
+          <div className="space-y-3">
+            <Field label="Date"><input type="date" className="input" max={new Date().toISOString().slice(0, 10)} value={dep.date} onChange={(e) => setDep({ ...dep, date: e.target.value })} /></Field>
+            <Field label="Amount"><input className="input" inputMode="decimal" value={dep.amount} onChange={(e) => setDep({ ...dep, amount: e.target.value.replace(/[^\d.]/g, '') })} placeholder={f.cashOnHand ? `Up to ${money(f.cashOnHand)}` : '0'} /></Field>
+            <Field label="Deposit slip number"><input className="input" value={dep.slipRef} onChange={(e) => setDep({ ...dep, slipRef: e.target.value })} /></Field>
+            <button type="button" className="btn-primary w-full" disabled={!Number(dep.amount) || Number(dep.amount) > f.cashOnHand || !dep.slipRef.trim()} onClick={() => { actions.recordCashDeposit({ date: dep.date, amount: Number(dep.amount), slipRef: dep.slipRef.trim(), by: me.name }); setDep({ ...dep, amount: '', slipRef: '' }); }}>Record deposit</button>
+            {(s.cashDeposits ?? []).slice(0, 4).map((d) => <p key={d.id} className="text-xs text-navy-500">{fmtDate(d.date)} · {money(d.amount)} · {d.slipRef}</p>)}
+          </div>
+        </Card>
+      </div>
+      <Card title={`Receipts not yet reconciled — ${monthLabel(month)}`}>
+        <Table head={['Date', 'Receipt', 'Channel', 'Reference', 'Amount']} empty="Every channel for this month is reconciled.">{items.slice(0, 40).map((p) => <tr key={p.id}><td>{fmtDate(p.date)}</td><td className="font-mono text-xs">{p.receiptNo}</td><td>{channelOf(p.method)}</td><td className="text-xs">{p.reference}</td><td>{money(p.amount)}</td></tr>)}</Table>
       </Card>
     </div>
   );

@@ -1,5 +1,5 @@
 import type { SchoolState } from './types';
-import { attendanceSummary, className, letterFor, roster, schoolDays, staffName, studentAverage, studentById, subjectTotals } from './store';
+import { attendanceSummary, className, letterFor, resultsPeriod, roster, schoolDays, staffName, studentAverage, studentById, subjectTotals } from './store';
 
 /**
  * The school's own report-card design, as a Word (.docx) file with placeholders such as {student_name}.
@@ -33,7 +33,7 @@ export function templateData(s: SchoolState, studentId: string) {
   return {
     school_name: s.school.name, school_address: s.template.schoolAddress || s.school.address, motto: s.template.motto || s.school.motto,
     student_name: st.name, student_id: st.studentNo, class: className(st.grade, st.section), grade: st.grade, section: st.section,
-    academic_year: s.school.academicYear, period: s.school.currentPeriod ?? '',
+    academic_year: s.school.academicYear, period: resultsPeriod(s) ?? '',
     average: avg ?? '', overall_grade: overall?.letter ?? '', remark: overall?.remark ?? '',
     position: ranks.findIndex((x) => x.id === studentId) + 1, class_size: ranks.length,
     attendance_rate: `${att.rate}%`, days_present: att.present + att.late, days_absent: att.absent,

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Download, FileSpreadsheet, Send, Upload } from 'lucide-react';
 import {
-  actions, attendanceSummary, className, fmtDate, GRADEBOOK_LABEL, roster, schoolDays, studentById, teacherTotal, useSchool,
+  actions, studentAttendance, attendanceSummary, className, fmtDate, GRADEBOOK_LABEL, roster, schoolDays, studentById, teacherTotal, useSchool,
 } from '@/store/store';
 import type { MarkRow } from '@/store/types';
 import { downloadBlob, downloadCsv } from '@/store/files';
@@ -148,7 +148,10 @@ export function TeacherAttendance() {
   const key = `${grade}${section}${date}`;
   const [lastKey, setLastKey] = useState(key);
   if (key !== lastKey) { setLastKey(key); setEdits({}); setDone(''); }
-  const markOf = (id: string): Mark => edits[id] ?? saved?.marks[id] ?? 'present';
+  // One register: a day already recorded (by any teacher or the office) opens with that record.
+  const onRecord = (id: string): Mark => saved?.marks[id] ?? studentAttendance(id, date);
+  const markOf = (id: string): Mark => edits[id] ?? onRecord(id);
+  const changed = list.filter((k) => edits[k.id] && edits[k.id] !== onRecord(k.id)).length;
   const all = (m: Mark) => setEdits(Object.fromEntries(list.map((k) => [k.id, m])));
   const counts = MARKS.map((m) => ({ ...m, n: list.filter((k) => markOf(k.id) === m.id).length }));
   const save = () => {
@@ -158,7 +161,7 @@ export function TeacherAttendance() {
   };
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title="Attendance" subtitle="Take the class register for a grade and section you teach." action={ready && list.length > 0 && <button type="button" className="btn-primary" onClick={save}><CheckCircle2 className="w-4 h-4" /> {saved ? 'Update register' : 'Save register'}</button>} />
+      <Header title="Attendance" subtitle="Take the class register for a grade and section you teach." action={ready && list.length > 0 && <button type="button" className="btn-primary" onClick={save}><CheckCircle2 className="w-4 h-4" /> {changed ? `Save ${changed} change${changed === 1 ? '' : 's'}` : saved ? 'Confirm register' : 'Confirm register'}</button>} />
       <Card>
         <div className="flex flex-wrap items-end gap-4">
           {sections.length ? picker : <p className="text-sm text-navy-500">You have no classes assigned yet.</p>}
@@ -167,7 +170,7 @@ export function TeacherAttendance() {
       </Card>
       {done && <Notice tone="success">{done}</Notice>}
       {ready && (
-        <Card title={`Grade ${grade} · Section ${section} — ${fmtDate(date)}`} subtitle={saved ? `Saved ${new Date(saved.recordedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} by ${s.staff.find((x) => x.id === saved.recordedBy)?.name ?? 'a teacher'}` : 'Not yet taken — everyone starts as present.'}
+        <Card title={`Grade ${grade} · Section ${section} — ${fmtDate(date)}`} subtitle={saved ? `Taken ${new Date(saved.recordedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} by ${s.staff.find((x) => x.id === saved.recordedBy)?.name ?? 'a teacher'}. This is the record the Principal and parents see; saving updates it.` : 'Already on the school record for this day. This is what the Principal and parents see; change any student and save to update it.'}
           action={<div className="flex gap-2"><button type="button" className="btn-secondary text-xs" onClick={() => all('present')}>All present</button><button type="button" className="btn-secondary text-xs" onClick={() => all('absent')}>All absent</button></div>}>
           <div className="flex flex-wrap gap-2 mb-4">{counts.map((c) => <Pill key={c.id} tone={c.id === 'present' ? 'success' : c.id === 'absent' ? 'error' : c.id === 'late' ? 'warning' : 'navy'}>{c.label}: {c.n}</Pill>)}</div>
           <div className="space-y-2">

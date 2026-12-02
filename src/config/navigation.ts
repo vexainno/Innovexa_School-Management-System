@@ -31,6 +31,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     n('Substitute Teacher Management', 'Repeat2', 'substitutes'),
     n('Student Movement and Supervision', 'Navigation', 'student-movement'),
     n('Insights', 'Lightbulb', 'insights'),
+    n('Delegated Approvals', 'ClipboardCheck', 'delegated-approvals'),
     n('Incident Reports', 'AlertTriangle', 'incident-reports'),
     n('Staff Reports', 'FileText', 'staff-reports'),
     n('Announcements', 'Megaphone', 'announcements'),

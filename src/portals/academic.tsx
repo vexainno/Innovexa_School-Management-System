@@ -3,11 +3,7 @@ import {
   AlertTriangle, Award, BookOpenCheck, CheckCircle2, Download, FileBadge, FileSpreadsheet, GraduationCap, Layers,
   Printer, Send, Users,
 } from 'lucide-react';
-import {
-  actions, activeStudents, allSections, attendanceSummary, batchStage, BATCH_LABEL, blockTime, CATEGORY_LABEL, categoryFor, className,
-  fmtDate, GRADEBOOK_LABEL, gradesOf, letterFor, notificationsFor, roster, schoolDays, schoolPerformance, sectionsOf,
-  staffName, studentAverage, studentById, subjectTotals, teachers, useSchool, validateSection,
-} from '@/store/store';
+import { BATCH_LABEL, CATEGORY_LABEL, GRADEBOOK_LABEL, actions, activeStudents, allSections, attendanceSummary, batchStage, blockTime, categoryFor, className, fmtDate, gradesOf, letterFor, notificationsFor, periodNow, resultsPeriod, roster, schoolDays, schoolPerformance, sectionsOf, staffName, studentAverage, studentById, subjectTotals, teachers, useSchool, validateSection } from '@/store/store';
 import { subjectsForGrade } from '@/store/seed';
 import type { GradingConfig, ReportBatch, ReportTemplate } from '@/store/types';
 import { downloadCsv, printHtml, tableHtml } from '@/store/files';
@@ -43,7 +39,7 @@ export function AcademicDashboard({ onNavigate }: PageProps) {
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title={greeting(me.name)} subtitle={`${s.school.name} · ${s.school.academicYear} Academic Year${s.school.currentPeriod ? ` · ${s.school.currentPeriod}` : ''} · Academic Officer`} />
+      <Header title={greeting(me.name)} subtitle={`${s.school.name} · ${s.school.academicYear} Academic Year${periodNow(s) ? ` · ${periodNow(s)}` : ''} · Academic Officer`} />
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Stat label="Total Students" value={activeStudents(s).length} sub="Officially enrolled" icon={<Users className="w-5 h-5" />} onClick={() => onNavigate('student-records')} />
         <Stat label="Classes and Sections" value={`${gradesOf(s).length} / ${allSections(s).length}`} sub="Classes / sections" icon={<Layers className="w-5 h-5" />} onClick={() => onNavigate('classes-sections')} />
@@ -86,13 +82,19 @@ export function AcademicStructure() {
       <Header title="Academic Structure" subtitle="Academic years and the school's own period structure (semesters, terms or marking periods)." />
       <Card title={`Current academic year: ${year.name}`} subtitle={`${fmtDate(year.start)} – ${fmtDate(year.end)}`}>
         <div className="flex flex-wrap items-end gap-3 mb-5">
-          <label><span className="label">Current academic period</span>
-            <select className="input py-2 text-sm min-w-[240px]" value={s.school.currentPeriod ?? ''} onChange={(e) => actions.setCurrentPeriod(e.target.value || null)}>
-              <option value="">Not configured (no period shown)</option>
-              {year.periods.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+          <label><span className="label">Current period</span>
+            <select className="input py-2 text-sm min-w-[220px]" value={s.school.currentPeriod ?? ''} onChange={(e) => actions.setCurrentPeriod(e.target.value || null)}>
+              <option value="">Follow the calendar{periodNow({ ...s, school: { ...s.school, currentPeriod: null } }) ? ` (${periodNow({ ...s, school: { ...s.school, currentPeriod: null } })})` : ''}</option>
+              {year.periods.filter((p) => p.kind !== 'semester').map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
             </select>
           </label>
-          <p className="text-xs text-navy-500 pb-2">The selected period appears in every workspace header. Leave it unset until the school confirms its current period.</p>
+          <label><span className="label">Results being processed for</span>
+            <select className="input py-2 text-sm min-w-[220px]" value={s.school.resultsPeriod ?? ''} onChange={(e) => actions.setResultsPeriod(e.target.value || null)}>
+              <option value="">Last period that ended{resultsPeriod({ ...s, school: { ...s.school, resultsPeriod: null } }) ? ` (${resultsPeriod({ ...s, school: { ...s.school, resultsPeriod: null } })})` : ''}</option>
+              {year.periods.filter((p) => p.kind !== 'semester').map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+            </select>
+          </label>
+          <p className="text-xs text-navy-500 pb-2 max-w-md">The current period shows in every header. The results period is printed on gradesheets and report cards; it is usually the period that has just ended.</p>
         </div>
         <Table head={['Period', 'Type', 'Belongs to', 'Start', 'End', 'Status']}>
           {year.periods.map((p) => {
@@ -269,7 +271,7 @@ export function TeacherAssignments() {
   const rows = s.assignments.filter((a) => a.teacherId && `${staffName(s, a.teacherId)} ${a.subject} ${a.grade}${a.section}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title="Teacher Academic Assignments" subtitle={`${s.school.academicYear}${s.school.currentPeriod ? ` · ${s.school.currentPeriod}` : ''}`} />
+      <Header title="Teacher Academic Assignments" subtitle={`${s.school.academicYear}${periodNow(s) ? ` · ${periodNow(s)}` : ''}`} />
       {missing.length > 0 && <Notice tone="warning"><b>Missing assignments:</b> {missing.map((m) => `${className(m.grade, m.section)} ${m.subject}`).join(', ')}. Coordinate with the Vice Principal to assign a teacher.</Notice>}
       {conflicts.length > 0 ? <Notice tone="error">{conflicts.length} timetable conflict(s) detected.</Notice> : <Notice tone="success">No teacher timetable conflicts detected.</Notice>}
       <AssignTeacher />
@@ -381,7 +383,7 @@ export function GradebookProcessing({ onNavigate }: PageProps) {
             </Table>
           </Card>
           {sel && (
-            <Card title={`Grade ${sel.grade} → Section ${sel.section}`} subtitle={`${s.school.academicYear}${s.school.currentPeriod ? ` · ${s.school.currentPeriod}` : ''}`} action={<button type="button" className="text-sm text-navy-600" onClick={() => setSel(null)}>Close</button>}>
+            <Card title={`Grade ${sel.grade} → Section ${sel.section}`} subtitle={`${s.school.academicYear}${periodNow(s) ? ` · ${periodNow(s)}` : ''}`} action={<button type="button" className="text-sm text-navy-600" onClick={() => setSel(null)}>Close</button>}>
               <Table head={['Subject', 'Submitted by', 'Submitted', 'Principal approval', 'Status', '']}>
                 {books.map((g) => <tr key={g.id}><td className="font-medium">{g.subject}</td><td>{staffName(s, g.teacherId)}</td><td className="text-xs">{fmtDate(g.submittedAt)}</td><td className="text-xs">{fmtDate(g.approvedAt)}</td><td><Pill tone={gradebookTone(g.status)}>{g.status === 'approved' ? 'Approved — Awaiting Processing' : GRADEBOOK_LABEL[g.status]}</Pill></td><td><button type="button" className="btn-secondary text-xs py-1.5" disabled={g.status === 'draft'} onClick={() => setOpenId(g.id)}>Open Gradebook</button></td></tr>)}
               </Table>
@@ -618,7 +620,7 @@ export function ReportCardManagement({ param, onNavigate }: PageProps) {
         {preview && <ReportCardView school={s} studentId={preview} />}
       </Dialog>
       <Dialog open={confirm === 'submit'} onClose={() => setConfirm(null)} title="Submit to Principal" footer={<><button type="button" className="btn-secondary" onClick={() => setConfirm(null)}>Cancel</button><button type="button" className="btn-primary" onClick={() => { if (batch) { actions.submitBatch(batch.key, me.name); setFlash(`${className(batch.grade, batch.section)} submitted. The Principal has been notified.`); setKey(null); setTab('submitted'); } setConfirm(null); }}>Submit</button></>}>
-        {batch && counts && <dl className="text-sm grid grid-cols-2 gap-2"><dt className="text-navy-500">Academic year</dt><dd>{s.school.academicYear}</dd><dt className="text-navy-500">Period</dt><dd>{s.school.currentPeriod ?? 'Not configured'}</dd><dt className="text-navy-500">Class / section</dt><dd>Grade {batch.grade} / {batch.section}</dd><dt className="text-navy-500">Total students</dt><dd>{counts.total}</dd><dt className="text-navy-500">Total gradesheets</dt><dd>{counts.generated}</dd><dt className="text-navy-500">Validation</dt><dd className="text-success-700">All reviewed ✓</dd></dl>}
+        {batch && counts && <dl className="text-sm grid grid-cols-2 gap-2"><dt className="text-navy-500">Academic year</dt><dd>{s.school.academicYear}</dd><dt className="text-navy-500">Results period</dt><dd>{resultsPeriod(s) ?? 'Not configured'}</dd><dt className="text-navy-500">Class / section</dt><dd>Grade {batch.grade} / {batch.section}</dd><dt className="text-navy-500">Total students</dt><dd>{counts.total}</dd><dt className="text-navy-500">Total gradesheets</dt><dd>{counts.generated}</dd><dt className="text-navy-500">Validation</dt><dd className="text-success-700">All reviewed ✓</dd></dl>}
       </Dialog>
       <Dialog open={confirm === 'release'} onClose={() => setConfirm(null)} title={`Release report cards — ${batch ? className(batch.grade, batch.section) : ''}`} footer={<><button type="button" className="btn-secondary" onClick={() => setConfirm(null)}>Cancel</button><button type="button" className="btn-primary" onClick={() => { if (batch) { actions.releaseBatch(batch.key, me.name); setFlash(`${className(batch.grade, batch.section)} report cards released privately to ${Object.keys(batch.sheets).length} students and their linked guardians.`); setKey(null); setTab('released'); } setConfirm(null); }}>Release now</button></>}>
         <p className="text-sm text-navy-700">Each report card will be visible only to its student and that student's linked guardian(s). Students never see classmates' report cards.</p>
@@ -729,7 +731,7 @@ export function AcademicPerformance() {
     const vals = s.gradebooks.filter((g) => g.subject === sub && g.status !== 'draft' && (grade == null || g.grade === grade)).flatMap((g) => Object.values(g.marks).map((m) => m.total)).filter((x): x is number => x != null);
     return { sub, avg: vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : 0, n: vals.length };
   }).filter((x) => x.n).sort((a, b) => b.avg - a.avg);
-  const series = [{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }];
+  const series = [{ name: 'At-risk', color: CAT_COLORS.at_risk }, { name: 'Moderate', color: CAT_COLORS.moderate }, { name: 'Good / Excellent', color: CAT_COLORS.good }, { name: 'No approved marks yet', color: '#cbd5e1' }];
   const attention = perf.rows.filter((r) => categoryFor(r.avg, s.grading) === 'at_risk' && (grade == null || r.st.grade === grade)).sort((a, b) => a.avg - b.avg);
   const subjRows = subject ? s.gradebooks.filter((g) => g.subject === subject && g.status !== 'draft') : [];
   return (
@@ -746,9 +748,9 @@ export function AcademicPerformance() {
       <div className="grid xl:grid-cols-2 gap-6">
         <Card title={grade ? `Grade ${grade} by section` : 'Distribution by class'}>
           {grade == null ? (
-            <StackedBars rows={perf.byGrade.map((g) => ({ label: `Grade ${g.grade}`, values: [g.at_risk, g.moderate, g.good] }))} series={series} onSelect={(i) => setGrade(perf.byGrade[i].grade)} />
+            <StackedBars rows={perf.byGrade.map((g) => ({ label: `Grade ${g.grade}`, values: [g.at_risk, g.moderate, g.good, g.noMarks] }))} series={series} onSelect={(i) => setGrade(perf.byGrade[i].grade)} />
           ) : (
-            <StackedBars rows={sectionsOf(s, grade).map((sec) => { const r = perf.rows.filter((x) => x.st.grade === grade && x.st.section === sec); const c = (k: 'at_risk' | 'moderate' | 'good') => r.filter((x) => categoryFor(x.avg, s.grading) === k).length; return { label: `${grade}${sec}`, values: [c('at_risk'), c('moderate'), c('good')] }; })} series={series} />
+            <StackedBars rows={sectionsOf(s, grade).map((sec) => { const r = perf.rows.filter((x) => x.st.grade === grade && x.st.section === sec); const c = (k: 'at_risk' | 'moderate' | 'good') => r.filter((x) => categoryFor(x.avg, s.grading) === k).length; return { label: `${grade}${sec}`, values: [c('at_risk'), c('moderate'), c('good'), perf.missing.filter((x) => x.st.grade === grade && x.st.section === sec).length] }; })} series={series} />
           )}
         </Card>
         <Card title="Average by subject">
@@ -783,13 +785,13 @@ export function AcademicReports() {
     { title: 'Gradebook submission report', header: ['Class', 'Subject', 'Teacher', 'Status', 'Submitted', 'Approved'], rows: () => s.gradebooks.map((g) => [className(g.grade, g.section), g.subject, staffName(s, g.teacherId), GRADEBOOK_LABEL[g.status], g.submittedAt?.slice(0, 10), g.approvedAt?.slice(0, 10)]) },
     { title: 'Report-card completion report', header: ['Class', 'Status', 'Students', 'Gradesheets', 'Reviewed', 'Requires correction'], rows: () => allSections(s).map(({ grade, section }) => { const b = s.batches.find((x) => x.key === `${grade}${section}`); const sh = b ? Object.values(b.sheets) : []; return [className(grade, section), BATCH_LABEL[batchStage(s, grade, section)], roster(s, grade, section).length, sh.length, sh.filter((x) => x.status === 'reviewed').length, sh.filter((x) => x.status === 'requires_correction').length]; }) },
     { title: 'At-risk student report', header: ['Student ID', 'Name', 'Class', 'Average', 'Guardian', 'Phone'], rows: () => perf.rows.filter((r) => categoryFor(r.avg, s.grading) === 'at_risk').map((r) => [r.st.studentNo, r.st.name, className(r.st.grade, r.st.section), r.avg, r.st.guardianName, r.st.guardianPhone]) },
-    { title: 'Academic period summary', header: ['Measure', 'Value'], rows: () => [['Academic year', s.school.academicYear], ['Current period', s.school.currentPeriod ?? 'Not configured'], ['Enrolled students', activeStudents(s).length], ['School average', perf.overall], ['Gradebooks approved', s.gradebooks.filter((g) => g.status === 'approved').length], ['Report cards released', s.batches.filter((b) => b.status === 'released').reduce((a, b) => a + Object.keys(b.sheets).length, 0)]] },
+    { title: 'Academic period summary', header: ['Measure', 'Value'], rows: () => [['Academic year', s.school.academicYear], ['Current period', periodNow(s) ?? 'Not configured'], ['Results period', resultsPeriod(s) ?? 'Not configured'], ['Enrolled students', activeStudents(s).length], ['School average', perf.overall], ['Gradebooks approved', s.gradebooks.filter((g) => g.status === 'approved').length], ['Report cards released', s.batches.filter((b) => b.status === 'released').reduce((a, b) => a + Object.keys(b.sheets).length, 0)]] },
     { title: 'Student promotion report', header: ['Student ID', 'Name', 'Class', 'Average', 'Recommendation'], rows: () => perf.rows.map((r) => [r.st.studentNo, r.st.name, className(r.st.grade, r.st.section), r.avg, r.avg >= s.grading.passMark ? 'Promote' : 'Review / remedial']) },
     { title: 'Missing marks report', header: ['Class', 'Subject', 'Student ID', 'Name', 'Missing component'], rows: () => allSections(s).flatMap(({ grade, section }) => validateSection(s, grade, section).missing.map((m) => [className(grade, section), m.subject, studentById(s, m.studentId)?.studentNo, studentById(s, m.studentId)?.name, m.field])) },
   ];
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title="Academic Reports" subtitle={`${s.school.academicYear}${s.school.currentPeriod ? ` · ${s.school.currentPeriod}` : ''} · generated from live records`} />
+      <Header title="Academic Reports" subtitle={`${s.school.academicYear}${periodNow(s) ? ` · ${periodNow(s)}` : ''} · generated from live records`} />
       <div className="grid md:grid-cols-2 gap-4">
         {reports.map((r) => { const rows = r.rows(); return (
           <Card key={r.title} title={r.title} subtitle={`${rows.length} records · ${fmtDate(stamp)}`}>

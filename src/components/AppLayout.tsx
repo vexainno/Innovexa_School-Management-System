@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ROLE_NAV, ROLE_TITLES } from '@/config/navigation';
 import { Avatar } from '@/components/ui';
 import { resetDemoData } from '@/services/demoDataService';
-import { actions, fmtDate, notificationsFor, resetSchoolData, useSchool } from '@/store/store';
+import { actions, fmtDate, notificationsFor, periodNow, resetSchoolData, useSchool } from '@/store/store';
 import type { Role } from '@/types';
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
@@ -93,7 +93,7 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
             <button type="button" onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-navy-100 text-navy-700" aria-label="Open menu"><Menu className="w-5 h-5" /></button>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-navy-800 truncate">{isPlatform ? 'Innovexa Platform Workspace' : school.school.name}</p>
-              <p className="text-xs text-navy-400 truncate">{isPlatform ? 'School deployments and infrastructure' : `${school.school.academicYear} Academic Year${school.school.currentPeriod ? ` · ${school.school.currentPeriod}` : ''}`}</p>
+              <p className="text-xs text-navy-400 truncate">{isPlatform ? 'School deployments and infrastructure' : `${school.school.academicYear} Academic Year${periodNow(school) ? ` · ${periodNow(school)}` : ''}`}</p>
             </div>
           </div>
 

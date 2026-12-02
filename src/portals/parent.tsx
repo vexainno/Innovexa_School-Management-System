@@ -56,7 +56,7 @@ export function ParentOverview({ onNavigate }: PageProps) {
         {ids.map((id) => {
           const st = studentById(s, id)!;
           const att = attendanceSummary([id], schoolDays(20));
-          const avg = studentAverage(s, id, { approvedOnly: true });
+          const avg = studentAverage(s, id);
           const fee = feeAccount(s, id);
           const stage = batchStage(s, st.grade, st.section);
           const go = (p: string) => { try { sessionStorage.setItem(CHILD_KEY, id); } catch { /* ignore */ } onNavigate(p); };
@@ -114,8 +114,8 @@ export function ParentPerformance() {
   return (
     <Page title="Academic Performance">
       {({ s, child }) => {
-        const rows = subjectTotals(s, child.id, { approvedOnly: true });
-        const avg = studentAverage(s, child.id, { approvedOnly: true });
+        const rows = subjectTotals(s, child.id);
+        const avg = studentAverage(s, child.id);
         const batch = s.batches.find((b) => b.key === `${child.grade}${child.section}`);
         const released = batch?.status === 'released';
         return (

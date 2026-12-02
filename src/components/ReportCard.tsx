@@ -3,7 +3,7 @@ import { FileDown, Printer } from 'lucide-react';
 import { reportCardDocx } from '@/store/docxTemplate';
 import { downloadBlob } from '@/store/files';
 import type { SchoolState } from '@/store/types';
-import { attendanceSummary, className, letterFor, roster, schoolDays, staffName, studentAverage, studentById, subjectTotals } from '@/store/store';
+import { attendanceSummary, className, letterFor, resultsPeriod, roster, schoolDays, staffName, studentAverage, studentById, subjectTotals } from '@/store/store';
 import { esc, printHtml } from '@/store/files';
 
 export function reportCardData(s: SchoolState, studentId: string) {
@@ -24,7 +24,7 @@ export function ReportCardView({ school, studentId }: { school: SchoolState; stu
   const d = reportCardData(school, studentId);
   if (!d) return null;
   const t = school.template;
-  const period = school.school.currentPeriod;
+  const period = resultsPeriod(school);
   const print = () => printHtml(`Report card — ${d.st.name}`, reportCardHtml(school, studentId));
   return (
     <div>

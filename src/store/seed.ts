@@ -1,7 +1,7 @@
 import type {
   DayBlock, Submission, Task,
   Application, Assignment, Book, BookIssue, CalendarEvent, Concession, CounselingSummary, Exam, Expense,
-  Gradebook, GradingConfig, Incident, Leadership, Loan, MarkRow, Payment, ReportBatch, SchoolState,
+  Gradebook, GradingConfig, Incident, Leadership, LearningMaterial, Loan, MarkRow, Payment, ReportBatch, SchoolState,
   SchoolStudent, StaffAttendance, StaffMember, TimetableSlot,
 } from './types';
 
@@ -17,7 +17,7 @@ function rng(seed: number) {
   };
 }
 
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => {
   const d = new Date();
@@ -25,6 +25,27 @@ const daysAgo = (n: number) => {
   return d.toISOString().slice(0, 10);
 };
 const daysAhead = (n: number) => daysAgo(-n);
+const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/**
+ * The demo school's story is written for 1 December 2026: the 2nd Marking Period ended on
+ * Friday 27 November and its results are being processed. So the demo stays believable on any
+ * day, every fixed date moves by whole weeks so that the 2nd Marking Period always ended on the
+ * most recent Friday at least three days ago. Dates written relative to today (daysAgo) need no shift.
+ */
+const STORY_PERIOD_END = '2026-11-27';
+const SHIFT_DAYS = (() => {
+  const d = new Date(`${daysAgo(3)}T12:00:00Z`);
+  while (d.getUTCDay() !== 5) d.setUTCDate(d.getUTCDate() - 1);
+  return Math.round((d.getTime() - Date.parse(`${STORY_PERIOD_END}T12:00:00Z`)) / 86_400_000);
+})();
+/** A date from the story calendar, moved to match today. */
+const sd = (iso: string) => addDays(iso, SHIFT_DAYS);
+/** 'YYYY-MM' for the month k months before the current one (0 = this month). */
+const monthsBack = (k: number) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - k); return d.toISOString().slice(0, 7); };
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const STORY_YEAR = Number(sd('2026-09-07').slice(0, 4));
+export const DEMO_ACADEMIC_YEAR = `${STORY_YEAR}/${STORY_YEAR + 1}`;
 
 export const GRADE_SECTIONS: { grade: number; sections: string[] }[] = [
   { grade: 7, sections: ['A', 'B', 'C'] },
@@ -127,7 +148,7 @@ function makeStudents(): SchoolStudent[] {
   }
   // One student transferred out of 7B mid-period (used by gradebook validation)
   const t = out.find((s) => s.grade === 7 && s.section === 'B' && s.id.endsWith('-05'));
-  if (t) { t.status = 'transferred'; t.statusNote = 'Transferred to St. Teresa Convent School on 2026-10-30'; }
+  if (t) { t.status = 'transferred'; t.statusNote = `Transferred to St. Teresa Convent School on ${sd('2026-10-30')}`; }
   return out;
 }
 
@@ -139,19 +160,19 @@ const T = (id: string, name: string, subjects: string[], phone: string, salary: 
 function makeStaff(): StaffMember[] {
   const teachers: StaffMember[] = [
     T('u6', 'Mr. Peter Wleh', ['Mathematics', 'Physics'], '+231 77 610 2201', 520, '2019-09-02', '11A'),
-    T('t2', 'Mr. James Cole', ['Mathematics'], '+231 88 220 1902', 480, '2020-09-01', '7A'),
+    T('t2', 'Mr. James Cole', ['Mathematics'], '+231 88 220 1902', 480, sd('2020-09-01'), '7A'),
     T('t3', 'Mrs. Mary Johnson', ['English'], '+231 77 331 4410', 480, '2018-09-03', '7B'),
-    T('t4', 'Mr. Peter Williams', ['General Science'], '+231 88 445 0912', 470, '2021-09-06', '8B'),
-    T('t5', 'Ms. Comfort Davies', ['Social Studies'], '+231 77 510 3321', 450, '2022-09-05', '9A'),
+    T('t4', 'Mr. Peter Williams', ['General Science'], '+231 88 445 0912', 470, sd('2021-09-06'), '8B'),
+    T('t5', 'Ms. Comfort Davies', ['Social Studies'], '+231 77 510 3321', 450, sd('2022-09-05'), '9A'),
     T('t6', 'Mr. Alphonso Toe', ['French'], '+231 88 612 7781', 450, '2017-09-04', '8A'),
-    T('t7', 'Mrs. Hawa Kamara', ['Literature'], '+231 77 702 4456', 450, '2020-09-01', '7C'),
+    T('t7', 'Mrs. Hawa Kamara', ['Literature'], '+231 77 702 4456', 450, sd('2020-09-01'), '7C'),
     T('t8', 'Mr. Moses Flomo', ['English'], '+231 88 819 2290', 500, '2016-09-05', '10A'),
     T('t9', 'Dr. Rita Sackor', ['Biology'], '+231 77 905 6670', 560, '2015-09-07', '12A'),
     T('t10', 'Mr. Abraham Kollie', ['Chemistry'], '+231 88 104 5523', 520, '2019-09-02', '10B'),
-    T('t11', 'Mr. Joseph Barclay', ['Economics'], '+231 77 213 8890', 500, '2021-09-06', '12B'),
+    T('t11', 'Mr. Joseph Barclay', ['Economics'], '+231 77 213 8890', 500, sd('2021-09-06'), '12B'),
     T('t12', 'Mr. Varney Sheriff', ['Mathematics', 'Physics'], '+231 88 327 1143', 500, '2018-09-03', '11B'),
-    T('t13', 'Mrs. Lorpu Gweh', ['Social Studies', 'Literature'], '+231 77 441 9087', 450, '2023-09-04', '9B'),
-    T('t14', 'Mr. Jerome Pewee', ['General Science'], '+231 88 553 2210', 460, '2023-09-04', '9C'),
+    T('t13', 'Mrs. Lorpu Gweh', ['Social Studies', 'Literature'], '+231 77 441 9087', 450, sd('2023-09-04'), '9B'),
+    T('t14', 'Mr. Jerome Pewee', ['General Science'], '+231 88 553 2210', 460, sd('2023-09-04'), '9C'),
   ];
   const admin = (id: string, name: string, position: string, phone: string, email: string, salary: number): StaffMember => ({
     id, staffNo: `STF-${id.toUpperCase()}`, name, role: 'administration', position, phone, email, subjects: [], monthlySalary: salary, joined: '2018-08-20',
@@ -199,9 +220,6 @@ function makeAssignments(): Assignment[] {
       for (const subject of subjectsForGrade(grade)) out.push({ grade, section, subject, teacherId: pick(subject) });
     }
   }
-  // One deliberately unfilled assignment so the VP/AO can see "class without assigned teacher"
-  const gap = out.find((a) => a.grade === 9 && a.section === 'C' && a.subject === 'French');
-  if (gap) gap.teacherId = '';
   return out;
 }
 
@@ -347,7 +365,7 @@ function makeBatches(students: SchoolStudent[], gradebooks: Gradebook[]): Report
 
 export const DEFAULT_GRADING: GradingConfig = {
   version: 2,
-  effectiveFrom: '2026-09-01',
+  effectiveFrom: sd('2026-09-01'),
   components: [
     { key: 'classwork', name: 'Classwork', weight: 10, maxMarks: 100 },
     { key: 'quizzes', name: 'Quizzes', weight: 10, maxMarks: 100 },
@@ -413,13 +431,112 @@ function makeIncidents(students: SchoolStudent[]): Incident[] {
 
 function makeCounseling(students: SchoolStudent[]): CounselingSummary[] {
   const at = (k: string, i: number) => students.filter((s) => `${s.grade}${s.section}` === k)[i]?.id ?? 's1';
+  const C = 'Ms. Sarah Mensah';
   return [
-    { id: 'cs-1', studentId: at('7C', 4), category: 'Peer relationships', intensity: 'medium', openedAt: daysAgo(11), status: 'open' },
-    { id: 'cs-2', studentId: at('10A', 7), category: 'Academic stress', intensity: 'low', openedAt: daysAgo(30), status: 'monitoring' },
-    { id: 'cs-3', studentId: at('8B', 3), category: 'Family circumstances', intensity: 'high', openedAt: daysAgo(6), status: 'open' },
-    { id: 'cs-4', studentId: at('12A', 2), category: 'Career guidance', intensity: 'low', openedAt: daysAgo(18), status: 'closed' },
-    { id: 'cs-5', studentId: at('9C', 1), category: 'Attendance and motivation', intensity: 'medium', openedAt: daysAgo(9), status: 'open' },
+    {
+      id: 'cs-1', studentId: at('7C', 4), category: 'Peer relationships', intensity: 'medium', openedAt: daysAgo(11), status: 'open',
+      source: 'dean', referredBy: 'Mr. Samuel Doe', incidentId: 'inc-5', reason: 'Referred by the Dean after a bullying report: name-calling and taking lunch from a younger student.',
+      notes: [{ id: 'n1', at: daysAgo(9), by: C, text: 'First session. Student acknowledged the behaviour; says he has been teased at home about his own lunch. Agreed weekly check-ins.' }],
+      interventions: [{ id: 'iv1', date: daysAgo(9), kind: 'Individual session', summary: 'Discussed impact on the younger student; agreed to apologise.', by: C }, { id: 'iv2', date: daysAgo(4), kind: 'Restorative meeting', summary: 'Apology made in the presence of the class sponsor.', by: C }],
+      followUps: [{ id: 'f1', due: daysAhead(3), task: 'Check in with the class sponsor on playground behaviour', done: false }, { id: 'f2', due: daysAgo(2), task: 'Confirm apology took place', done: true, doneAt: daysAgo(4) }],
+    },
+    {
+      id: 'cs-2', studentId: at('10A', 7), category: 'Academic stress', intensity: 'low', openedAt: daysAgo(30), status: 'monitoring',
+      source: 'student', reason: 'Asked to talk about pressure before midterms.',
+      notes: [{ id: 'n2', at: daysAgo(30), by: C, text: 'Worried about mathematics. Shared a study timetable and breathing technique.' }],
+      interventions: [{ id: 'iv3', date: daysAgo(30), kind: 'Individual session', summary: 'Study planning and exam anxiety strategies.', by: C }],
+      followUps: [{ id: 'f3', due: daysAhead(6), task: 'Check how the 2nd Marking Period results felt', done: false }],
+    },
+    {
+      id: 'cs-3', studentId: at('8B', 3), category: 'Family circumstances', intensity: 'high', openedAt: daysAgo(6), status: 'open',
+      source: 'teacher', referredBy: 'Class sponsor', reason: 'Sponsor noticed the student withdrawn and often hungry; guardian recently lost work.',
+      notes: [{ id: 'n3', at: daysAgo(5), by: C, text: 'Spoke with the student and the guardian by phone. Referred to the school feeding support list; Principal informed of need only (no detail).' }],
+      interventions: [{ id: 'iv4', date: daysAgo(5), kind: 'Guardian call', summary: 'Discussed support options with the guardian.', by: C }],
+      followUps: [{ id: 'f4', due: daysAhead(1), task: 'Confirm the student is on the feeding support list', done: false }, { id: 'f5', due: daysAhead(8), task: 'Second session with the student', done: false }],
+    },
+    {
+      id: 'cs-4', studentId: at('12A', 2), category: 'Career guidance', intensity: 'low', openedAt: daysAgo(18), status: 'closed', closedAt: daysAgo(4),
+      source: 'student', reason: 'Wants advice on university options after WASSCE.', outcome: 'Shortlist of programmes agreed; application timeline shared.',
+      interventions: [{ id: 'iv5', date: daysAgo(18), kind: 'Career session', summary: 'Explored science programmes at the University of Liberia and abroad.', by: C }], notes: [], followUps: [],
+    },
+    {
+      id: 'cs-5', studentId: at('9C', 1), category: 'Attendance and motivation', intensity: 'medium', openedAt: daysAgo(9), status: 'open',
+      source: 'counselor', reason: 'Missed several days this month; teachers report low engagement.',
+      notes: [], interventions: [], followUps: [{ id: 'f6', due: daysAgo(1), task: 'First meeting with the student', done: false }],
+    },
   ];
+}
+
+function makeCounselingSlots() {
+  const out: { id: string; date: string; start: string; end: string; counselorName: string }[] = [];
+  let i = 1;
+  for (let k = 1; k <= 14; k++) {
+    const d = daysAhead(k);
+    const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (wd !== 1 && wd !== 3 && wd !== 5) continue;   // Monday, Wednesday, Friday afternoons
+    for (const [start, end] of [['13:30', '14:00'], ['14:00', '14:30'], ['14:30', '15:00']]) out.push({ id: `slot-${i++}`, date: d, start, end, counselorName: 'Ms. Sarah Mensah' });
+  }
+  return out;
+}
+
+/** Cash goes to the bank every Friday; statements for finished months have been checked. */
+function makeBanking(payments: Payment[]) {
+  const cash = payments.filter((p) => p.method === 'Cash');
+  const deposits: { id: string; date: string; amount: number; slipRef: string; by: string }[] = [];
+  const fridays: string[] = [];
+  for (let k = 3; k < 120; k++) { const d = daysAgo(k); if (new Date(`${d}T12:00:00Z`).getUTCDay() === 5) fridays.push(d); }
+  fridays.sort();
+  let prev = '0000-00-00'; let n = 1;
+  for (const f of fridays) {
+    const amount = cash.filter((p) => p.date > prev && p.date <= f).reduce((a, p) => a + p.amount, 0);
+    if (amount > 0) deposits.push({ id: `dep-${n}`, date: f, amount, slipRef: `LBDI-DS-${String(4100 + n).padStart(5, '0')}`, by: 'Mr. Robert Tolbert' });
+    prev = f; n++;
+  }
+  const chan = (m: string) => (m.startsWith('Card') ? 'Card' : m.startsWith('Mobile money') ? 'Mobile money' : m === 'Bank deposit' ? 'Bank deposit' : 'Cash deposits');
+  const reconciliations = [];
+  for (const k of [2, 1]) {
+    const month = monthsBack(k);
+    for (const channel of ['Bank deposit', 'Mobile money', 'Card', 'Cash deposits'] as const) {
+      const recorded = channel === 'Cash deposits' ? deposits.filter((d) => d.date.startsWith(month)).reduce((a, d) => a + d.amount, 0) : payments.filter((p) => chan(p.method) === channel && p.date.startsWith(month)).reduce((a, p) => a + p.amount, 0);
+      if (!recorded) continue;
+      const fee = channel === 'Mobile money' && k === 1 ? 6 : 0;   // a provider charge spotted on last month's statement
+      reconciliations.push({ id: `rec-${channel}-${month}`, channel, month, recordedTotal: recorded, statementTotal: recorded - fee, note: fee ? 'Provider transaction fee deducted; recorded as a bank charge.' : 'Matched.', by: 'Mr. Robert Tolbert', at: k === 2 ? `${monthsBack(1)}-05T10:00:00` : `${todayISO()}T08:30:00` });
+    }
+  }
+  return { cashDeposits: deposits.reverse(), reconciliations };
+}
+
+const MATERIAL_SEED: [string, string, LearningMaterial['kind'], string][] = [
+  ['Mathematics', 'Quadratic equations — worked examples', 'notes', 'Factorising, completing the square and the formula, with six solved examples.'],
+  ['Mathematics', '2nd Marking Period revision sheet', 'worksheet', 'Twenty practice questions with answers at the end.'],
+  ['English', 'Essay writing: planning a five-paragraph essay', 'slides', 'Slides from Tuesday\'s lesson on introductions and topic sentences.'],
+  ['Physics', 'Motion and forces — video lesson', 'video', 'A 12-minute explanation of Newton\'s laws with everyday examples.'],
+  ['Biology', 'Cell structure diagram to label', 'worksheet', 'Print and label before Thursday\'s practical.'],
+  ['Chemistry', 'WASSCE past paper — Chemistry Paper 2', 'past_paper', 'Use for practice; we will go through it in class.'],
+  ['General Science', 'States of matter summary', 'notes', 'One-page summary for revision.'],
+  ['Literature', 'Reading guide: "The Gods Are Not to Blame"', 'notes', 'Questions to think about while reading Act 1.'],
+];
+
+function makeMaterials(assignments: Assignment[], staff: StaffMember[]): LearningMaterial[] {
+  const out: LearningMaterial[] = [];
+  let i = 1;
+  const text = (t: string) => `data:text/plain;base64,${btoa(unescape(encodeURIComponent(t)))}`;
+  for (const a of assignments) {
+    const seed = MATERIAL_SEED.filter(([subject]) => subject === a.subject);
+    for (const [subject, title, kind, description] of seed) {
+      if ((a.grade + a.section.charCodeAt(0) + i) % 3 === 0 && !(a.grade === 11 && a.section === 'A')) continue;
+      const t = staff.find((x) => x.id === a.teacherId);
+      if (!t) continue;
+      const body = `${title}\n${subject} · Grade ${a.grade}${a.section} · ${t.name}\n\n${description}\n`;
+      out.push({
+        id: `mat-${i++}`, teacherId: t.id, teacherName: t.name, grade: a.grade, section: a.section, subject, title, kind, description,
+        link: kind === 'video' ? 'https://www.youtube.com/results?search_query=newton%27s+laws+of+motion' : undefined,
+        files: kind === 'video' ? [] : [{ name: `${title.replace(/[^\w]+/g, '_').slice(0, 40)}.txt`, size: body.length, type: 'text/plain', dataUrl: text(body) }],
+        publishedAt: daysAgo(1 + (i % 20)),
+      });
+    }
+  }
+  return out;
 }
 
 const JUNIOR_FEES = [
@@ -437,7 +554,6 @@ function makePayments(students: SchoolStudent[]): { payments: Payment[]; concess
   const payments: Payment[] = [];
   const concessions: Concession[] = [];
   let rec = 1001;
-  const months = ['2026-08', '2026-09', '2026-10', '2026-11'];
   for (const s of students) {
     const total = feeTotal(s.grade);
     const roll = r();
@@ -447,17 +563,17 @@ function makePayments(students: SchoolStudent[]): { payments: Payment[]; concess
     if (s.id === 's16') target = 120;
     if (r() < 0.06 && s.id !== 's1') {
       const amt = Math.round(total * 0.25);
-      concessions.push({ id: `con-${s.id}`, studentId: s.id, kind: r() < 0.5 ? 'Scholarship' : 'Discount', amount: amt, reason: r() < 0.5 ? 'Academic merit scholarship' : 'Sibling discount (25%)', approvedBy: 'Dr. Edward Karpeh', date: '2026-09-01' });
+      concessions.push({ id: `con-${s.id}`, studentId: s.id, kind: r() < 0.5 ? 'Scholarship' : 'Discount', amount: amt, reason: r() < 0.5 ? 'Academic merit scholarship' : 'Sibling discount (25%)', approvedBy: 'Dr. Edward Karpeh', date: sd('2026-09-01') });
       target = Math.min(target, total - amt);
     }
     let left = target;
     let n = 0;
     while (left > 0 && n < 3) {
       const amount = n === 2 || left < 120 ? left : Math.round(left * (0.4 + r() * 0.4));
-      const month = months[Math.min(3, n + Math.floor(r() * 2))];
-      const day = String(1 + Math.floor(r() * (month === '2026-11' ? 20 : 27))).padStart(2, '0');
+      // First payments early in the year, later ones spread up to yesterday.
+      const ago = n === 2 ? 1 + Math.floor(r() * 24) : [92, 58][n] + Math.floor(r() * 21) - 10;
       const method = (['Cash', 'Bank deposit', 'Mobile money', 'Bank deposit'] as const)[Math.floor(r() * 4)];
-      payments.push({ id: `pay-${rec}`, receiptNo: `RCT-2026-${rec}`, studentId: s.id, amount, method, reference: method === 'Cash' ? '—' : `${method === 'Mobile money' ? 'MM' : 'EBL'}${Math.floor(100000 + r() * 899999)}`, date: `${month}-${day}`, recordedBy: 'Mr. Robert Tolbert' });
+      payments.push({ id: `pay-${rec}`, receiptNo: `RCT-2026-${rec}`, studentId: s.id, amount, method, reference: method === 'Cash' ? '—' : `${method === 'Mobile money' ? 'MM' : 'EBL'}${Math.floor(100000 + r() * 899999)}`, date: daysAgo(ago), recordedBy: 'Mr. Robert Tolbert' });
       rec++;
       left -= amount;
       n++;
@@ -480,19 +596,24 @@ function makeExpenses(staffPayroll: number): Expense[] {
     ['Library', 'Book Centre Liberia', 'Textbooks', 700],
   ];
   let id = 1;
-  for (const month of ['2026-08', '2026-09', '2026-10', '2026-11']) {
+  const thisMonth = monthsBack(0);
+  const payday = Number(todayISO().slice(8)) >= 28;
+  for (const month of [monthsBack(3), monthsBack(2), monthsBack(1), thisMonth]) {
+    const current = month === thisMonth;
     for (const [category, vendor, description, base] of cats) {
-      if (category === 'Library' && month !== '2026-09') continue;
-      if (category === 'Maintenance' && month === '2026-10') continue;
-      const amount = Math.round(base * (0.8 + r() * 0.4));
+      if (category === 'Library' && month !== monthsBack(2)) continue;
+      if (category === 'Maintenance' && month === monthsBack(1)) continue;
       const day = String(5 + Math.floor(r() * 20)).padStart(2, '0');
-      const pending = month === '2026-11' && r() < 0.5;
+      if (current && `${month}-${day}` > todayISO()) continue;   // bills not yet received
+      const amount = Math.round(base * (0.8 + r() * 0.4));
+      const pending = current && r() < 0.5;
       out.push({ id: `exp-${id++}`, date: `${month}-${day}`, category, vendor, description, amount, status: pending ? 'pending' : 'paid', dueDate: pending ? daysAhead(5 + Math.floor(r() * 20)) : `${month}-${day}` });
     }
-    if (month !== '2026-11') out.push({ id: `exp-${id++}`, date: `${month}-28`, category: 'Salaries', vendor: 'Staff payroll', description: `Staff salaries — ${month}`, amount: staffPayroll, status: 'paid', dueDate: `${month}-28` });
+    // Salaries are paid on the 28th; this month's run is pending until then.
+    const paid = !current || payday;
+    out.push({ id: `exp-${id++}`, date: `${month}-28`, category: 'Salaries', vendor: 'Staff payroll', description: `Staff salaries — ${month}`, amount: staffPayroll, status: paid ? 'paid' : 'pending', dueDate: `${month}-28` });
   }
-  out.push({ id: `exp-${id++}`, date: daysAgo(2), category: 'Supplies', vendor: 'West Africa Exam Printers', description: 'Final examination printing', amount: 1850, status: 'pending', dueDate: daysAhead(8) });
-  out.push({ id: `exp-${id++}`, date: daysAgo(1), category: 'Salaries', vendor: 'Staff payroll', description: 'Staff salaries — 2026-11', amount: staffPayroll, status: 'pending', dueDate: daysAhead(3) });
+  out.push({ id: `exp-${id++}`, date: daysAgo(2), category: 'Supplies', vendor: 'West Africa Exam Printers', description: 'Semester examination printing', amount: 1850, status: 'pending', dueDate: daysAhead(8) });
   return out;
 }
 
@@ -542,30 +663,32 @@ function makeExams(gradebooks: Gradebook[]): Exam[] {
   const out: Exam[] = [];
   let i = 1;
   for (const g of gradebooks) {
-    out.push({ id: `ex-${i++}`, name: `Midterm — ${g.subject}`, kind: 'Midterm', grade: g.grade, section: g.section, subject: g.subject, date: '2026-10-20', maxMarks: 100, status: g.status === 'draft' ? 'missing_records' : 'marks_submitted' });
-    out.push({ id: `ex-${i++}`, name: `Semester Exam — ${g.subject}`, kind: 'Final', grade: g.grade, section: g.section, subject: g.subject, date: '2027-01-19', maxMarks: 100, status: 'scheduled' });
+    out.push({ id: `ex-${i++}`, name: `Midterm — ${g.subject}`, kind: 'Midterm', grade: g.grade, section: g.section, subject: g.subject, date: sd('2026-10-20'), maxMarks: 100, status: g.status === 'draft' ? 'missing_records' : 'marks_submitted' });
+    out.push({ id: `ex-${i++}`, name: `Semester Exam — ${g.subject}`, kind: 'Final', grade: g.grade, section: g.section, subject: g.subject, date: sd('2027-01-19'), maxMarks: 100, status: 'scheduled' });
   }
-  out.push({ id: `ex-${i++}`, name: 'LJHSCE (WAEC) — Grade 9 candidates', kind: 'National', grade: 9, section: 'A', subject: 'All subjects', date: '2027-05-11', maxMarks: 100, status: 'scheduled' });
-  out.push({ id: `ex-${i++}`, name: 'WASSCE (WAEC) — Grade 12 candidates', kind: 'National', grade: 12, section: 'A', subject: 'All subjects', date: '2027-05-04', maxMarks: 100, status: 'scheduled' });
+  out.push({ id: `ex-${i++}`, name: 'LJHSCE (WAEC) — Grade 9 candidates', kind: 'National', grade: 9, section: 'A', subject: 'All subjects', date: sd('2027-05-11'), maxMarks: 100, status: 'scheduled' });
+  out.push({ id: `ex-${i++}`, name: 'WASSCE (WAEC) — Grade 12 candidates', kind: 'National', grade: 12, section: 'A', subject: 'All subjects', date: sd('2027-05-04'), maxMarks: 100, status: 'scheduled' });
   return out;
 }
 
 function makeCalendar(): CalendarEvent[] {
   return [
-    { id: 'ev1', date: '2026-09-07', title: 'First day of school', kind: 'event', internal: false },
-    { id: 'ev2', date: '2026-11-05', title: 'Thanksgiving Day (national holiday)', kind: 'holiday', internal: false },
-    { id: 'ev3', date: '2026-11-29', title: 'President Tubman\'s Birthday (holiday)', kind: 'holiday', internal: false },
-    { id: 'ev4', date: daysAhead(3), title: 'Gradebook submission deadline — Marking Period 2', kind: 'deadline', internal: true },
-    { id: 'ev5', date: daysAhead(7), title: 'Result processing deadline', kind: 'deadline', internal: true },
-    { id: 'ev6', date: daysAhead(10), title: 'Report card release date', kind: 'release', internal: true },
+    { id: 'ev1', date: sd('2026-09-07'), title: 'First day of school', kind: 'event', internal: false },
+    { id: 'ev2', date: sd('2026-11-05'), title: 'Thanksgiving Day (national holiday)', kind: 'holiday', internal: false },
+    { id: 'ev3', date: sd('2026-11-29'), title: 'President Tubman\'s Birthday (holiday)', kind: 'holiday', internal: false },
+    // Results for a marking period are submitted and processed in the week after it ends.
+    { id: 'ev16', date: sd('2026-11-30'), title: '3rd Marking Period begins', kind: 'event', internal: false },
+    { id: 'ev4', date: sd('2026-12-04'), title: `2nd Marking Period gradebooks due (the period ended ${shortDate(sd('2026-11-27'))})`, kind: 'deadline', internal: true },
+    { id: 'ev5', date: sd('2026-12-08'), title: '2nd Marking Period results processing deadline', kind: 'deadline', internal: true },
+    { id: 'ev6', date: sd('2026-12-11'), title: '2nd Marking Period report cards released to families', kind: 'release', internal: true },
     { id: 'ev7', date: daysAhead(2), title: 'Staff meeting — academic review', kind: 'meeting', internal: true },
     { id: 'ev8', date: daysAhead(5), title: 'PTA general meeting', kind: 'meeting', internal: false },
     { id: 'ev9', date: daysAhead(9), title: 'Department heads meeting', kind: 'meeting', internal: true },
-    { id: 'ev10', date: '2026-12-18', endDate: '2027-01-04', title: 'Christmas and New Year break', kind: 'holiday', internal: false },
-    { id: 'ev11', date: '2027-01-07', title: 'Pioneers\' Day (holiday)', kind: 'holiday', internal: false },
-    { id: 'ev12', date: '2027-01-19', endDate: '2027-01-23', title: 'First Semester examinations', kind: 'exam', internal: false },
-    { id: 'ev13', date: '2027-02-11', title: 'Armed Forces Day (holiday)', kind: 'holiday', internal: false },
-    { id: 'ev14', date: '2026-10-20', endDate: '2026-10-23', title: 'Midterm tests', kind: 'exam', internal: false },
+    { id: 'ev10', date: sd('2026-12-18'), endDate: sd('2027-01-04'), title: 'Christmas and New Year break', kind: 'holiday', internal: false },
+    { id: 'ev11', date: sd('2027-01-07'), title: 'Pioneers\' Day (holiday)', kind: 'holiday', internal: false },
+    { id: 'ev12', date: sd('2027-01-19'), endDate: sd('2027-01-23'), title: 'First Semester examinations', kind: 'exam', internal: false },
+    { id: 'ev13', date: sd('2027-02-11'), title: 'Armed Forces Day (holiday)', kind: 'holiday', internal: false },
+    { id: 'ev14', date: sd('2026-10-20'), endDate: sd('2026-10-23'), title: 'Midterm tests', kind: 'exam', internal: false },
     { id: 'ev15', date: daysAhead(1), title: 'Inter-house sports practice', kind: 'event', internal: false },
   ];
 }
@@ -582,12 +705,12 @@ export function buildSeed(): SchoolState {
   const lib = makeLibrary(students);
   const by = (k: string, i: number) => students.filter((s) => `${s.grade}${s.section}` === k)[i]?.id ?? 's1';
   const leadership: Leadership[] = [
-    { id: 'ld1', studentId: by('12A', 0), title: 'Head Prefect', since: '2026-09-15' },
-    { id: 'ld2', studentId: by('12B', 1), title: 'Deputy Head Prefect', since: '2026-09-15' },
-    { id: 'ld3', studentId: 's1', title: 'Class Monitor — 11A', since: '2026-09-15' },
-    { id: 'ld4', studentId: by('11B', 2), title: 'Sports Prefect', since: '2026-09-15' },
-    { id: 'ld5', studentId: by('10A', 3), title: 'Library Prefect', since: '2026-09-15' },
-    { id: 'ld6', studentId: by('12A', 4), title: 'Student Council President', since: '2026-10-01' },
+    { id: 'ld1', studentId: by('12A', 0), title: 'Head Prefect', since: sd('2026-09-15') },
+    { id: 'ld2', studentId: by('12B', 1), title: 'Deputy Head Prefect', since: sd('2026-09-15') },
+    { id: 'ld3', studentId: 's1', title: 'Class Monitor — 11A', since: sd('2026-09-15') },
+    { id: 'ld4', studentId: by('11B', 2), title: 'Sports Prefect', since: sd('2026-09-15') },
+    { id: 'ld5', studentId: by('10A', 3), title: 'Library Prefect', since: sd('2026-09-15') },
+    { id: 'ld6', studentId: by('12A', 4), title: 'Student Council President', since: sd('2026-10-01') },
   ];
   const applications: Application[] = [
     { id: 'app1', firstName: 'Blessing T.', lastName: 'Kamara', gender: 'F', dob: '2014-03-11', applyingFor: 7, previousSchool: 'J. J. Roberts Elementary', guardianName: 'Mr. Ansu Kamara', guardianPhone: '+231 77 812 3341', submittedAt: daysAgo(3), status: 'pending' },
@@ -601,7 +724,7 @@ export function buildSeed(): SchoolState {
     school: {
       name: 'Innosys Academy', address: '123 Broad Street, Monrovia, Liberia', phone: '+231 77 000 0000',
       email: 'info@innosysacademy.edu.lr', motto: 'Knowledge · Integrity · Service', currency: 'USD', timezone: 'Africa/Monrovia',
-      academicYear: '2026/2027', currentPeriod: null,
+      academicYear: DEMO_ACADEMIC_YEAR, currentPeriod: '3rd Marking Period', resultsPeriod: '2nd Marking Period',
       bank: { bank: 'Ecobank Liberia Ltd.', accountName: 'Innosys Academy — School Fees', accountNo: '0011-2045-7783-01', branch: 'Broad Street Branch, Monrovia', swift: 'ECOCLRLM' },
       parentTeacherMessaging: true,
       mobileMoney: [
@@ -612,7 +735,7 @@ export function buildSeed(): SchoolState {
       classes: GRADE_SECTIONS.map((g) => ({ grade: g.grade, sections: [...g.sections] })),
     },
     mode: 'demo',
-    schedule: { days: [...DAYS], blocks: DEFAULT_BLOCKS, status: 'published', publishedAt: '2026-09-01', effectiveFrom: '2026-09-07' },
+    schedule: { days: [...DAYS], blocks: DEFAULT_BLOCKS, status: 'published', publishedAt: sd('2026-09-01'), effectiveFrom: sd('2026-09-07') },
     ...makeTasks(students),
     accounts: [],
     bookRequests: [
@@ -622,7 +745,7 @@ export function buildSeed(): SchoolState {
     ],
     students, staff, assignments, timetable, gradebooks, batches,
     grading: DEFAULT_GRADING,
-    gradingHistory: [{ ...DEFAULT_GRADING, version: 1, effectiveFrom: '2025-09-01', components: DEFAULT_GRADING.components.map((c) => (c.key === 'midterm' ? { ...c, weight: 30 } : c.key === 'final' ? { ...c, weight: 50 } : c)) }],
+    gradingHistory: [{ ...DEFAULT_GRADING, version: 1, effectiveFrom: sd('2025-09-01'), components: DEFAULT_GRADING.components.map((c) => (c.key === 'midterm' ? { ...c, weight: 30 } : c.key === 'final' ? { ...c, weight: 50 } : c)) }],
     template: {
       title: 'Student Grade Sheet', schoolAddress: '123 Broad Street, Monrovia, Liberia', motto: 'Knowledge · Integrity · Service',
       showLetterGrade: true, showGradePoint: false, showPosition: true, showAttendance: true, showConduct: true,
@@ -630,19 +753,19 @@ export function buildSeed(): SchoolState {
     },
     years: [
       {
-        id: 'ay-2026', name: '2026/2027', start: '2026-09-07', end: '2027-07-16', status: 'current', periods: [
-          { id: 'sem1', name: 'First Semester', kind: 'semester', start: '2026-09-07', end: '2027-01-29' },
-          { id: 'mp1', name: '1st Marking Period', kind: 'marking_period', start: '2026-09-07', end: '2026-10-16', parent: 'sem1' },
-          { id: 'mp2', name: '2nd Marking Period', kind: 'marking_period', start: '2026-10-19', end: '2026-11-27', parent: 'sem1' },
-          { id: 'mp3', name: '3rd Marking Period', kind: 'marking_period', start: '2026-11-30', end: '2027-01-15', parent: 'sem1' },
-          { id: 'sem2', name: 'Second Semester', kind: 'semester', start: '2027-02-01', end: '2027-07-16' },
-          { id: 'mp4', name: '4th Marking Period', kind: 'marking_period', start: '2027-02-01', end: '2027-03-19', parent: 'sem2' },
-          { id: 'mp5', name: '5th Marking Period', kind: 'marking_period', start: '2027-03-22', end: '2027-05-07', parent: 'sem2' },
-          { id: 'mp6', name: '6th Marking Period', kind: 'marking_period', start: '2027-05-10', end: '2027-06-25', parent: 'sem2' },
+        id: `ay-${STORY_YEAR}`, name: DEMO_ACADEMIC_YEAR, start: sd('2026-09-07'), end: sd('2027-07-16'), status: 'current', periods: [
+          { id: 'sem1', name: 'First Semester', kind: 'semester', start: sd('2026-09-07'), end: sd('2027-01-29') },
+          { id: 'mp1', name: '1st Marking Period', kind: 'marking_period', start: sd('2026-09-07'), end: sd('2026-10-16'), parent: 'sem1' },
+          { id: 'mp2', name: '2nd Marking Period', kind: 'marking_period', start: sd('2026-10-19'), end: sd('2026-11-27'), parent: 'sem1' },
+          { id: 'mp3', name: '3rd Marking Period', kind: 'marking_period', start: sd('2026-11-30'), end: sd('2027-01-15'), parent: 'sem1' },
+          { id: 'sem2', name: 'Second Semester', kind: 'semester', start: sd('2027-02-01'), end: sd('2027-07-16') },
+          { id: 'mp4', name: '4th Marking Period', kind: 'marking_period', start: sd('2027-02-01'), end: sd('2027-03-19'), parent: 'sem2' },
+          { id: 'mp5', name: '5th Marking Period', kind: 'marking_period', start: sd('2027-03-22'), end: sd('2027-05-07'), parent: 'sem2' },
+          { id: 'mp6', name: '6th Marking Period', kind: 'marking_period', start: sd('2027-05-10'), end: sd('2027-06-25'), parent: 'sem2' },
         ],
       },
-      { id: 'ay-2025', name: '2025/2026', start: '2025-09-08', end: '2026-07-17', status: 'closed', periods: [] },
-      { id: 'ay-2024', name: '2024/2025', start: '2024-09-02', end: '2025-07-18', status: 'closed', periods: [] },
+      { id: `ay-${STORY_YEAR - 1}`, name: `${STORY_YEAR - 1}/${STORY_YEAR}`, start: sd('2025-09-08'), end: sd('2026-07-17'), status: 'closed', periods: [] },
+      { id: `ay-${STORY_YEAR - 2}`, name: `${STORY_YEAR - 2}/${STORY_YEAR - 1}`, start: sd('2024-09-02'), end: sd('2025-07-18'), status: 'closed', periods: [] },
     ],
     calendar: makeCalendar(),
     exams: makeExams(gradebooks),
@@ -650,26 +773,31 @@ export function buildSeed(): SchoolState {
     substitutions: [],
     incidents,
     counseling: makeCounseling(students),
+    counselingSlots: makeCounselingSlots(),
+    appointments: [],
+    materials: makeMaterials(assignments, staff),
     feeStructures: [
-      { gradeFrom: 7, gradeTo: 9, items: JUNIOR_FEES, dueDate: '2027-02-15', instalments: [{ label: '1st instalment', due: '2026-09-15', percent: 50 }, { label: '2nd instalment', due: '2026-11-15', percent: 30 }, { label: '3rd instalment', due: '2027-02-15', percent: 20 }] },
-      { gradeFrom: 10, gradeTo: 12, items: SENIOR_FEES, dueDate: '2027-02-15', instalments: [{ label: '1st instalment', due: '2026-09-15', percent: 50 }, { label: '2nd instalment', due: '2026-11-15', percent: 30 }, { label: '3rd instalment', due: '2027-02-15', percent: 20 }] },
+      { gradeFrom: 7, gradeTo: 9, items: JUNIOR_FEES, dueDate: sd('2027-02-15'), instalments: [{ label: '1st instalment', due: sd('2026-09-15'), percent: 50 }, { label: '2nd instalment', due: sd('2026-11-15'), percent: 30 }, { label: '3rd instalment', due: sd('2027-02-15'), percent: 20 }] },
+      { gradeFrom: 10, gradeTo: 12, items: SENIOR_FEES, dueDate: sd('2027-02-15'), instalments: [{ label: '1st instalment', due: sd('2026-09-15'), percent: 50 }, { label: '2nd instalment', due: sd('2026-11-15'), percent: 30 }, { label: '3rd instalment', due: sd('2027-02-15'), percent: 20 }] },
     ],
     payments, concessions,
+    ...makeBanking(payments),
     expenses: makeExpenses(payroll),
     budget: [
       { category: 'Salaries', budgeted: payroll * 11 }, { category: 'Utilities', budgeted: 14000 }, { category: 'Supplies', budgeted: 16000 },
       { category: 'Maintenance', budgeted: 12000 }, { category: 'Transport', budgeted: 13000 }, { category: 'ICT', budgeted: 6000 }, { category: 'Library', budgeted: 4000 },
     ],
-    salaryRuns: [
-      { month: '2026-08', status: 'paid', paidOn: '2026-08-28' }, { month: '2026-09', status: 'paid', paidOn: '2026-09-28' },
-      { month: '2026-10', status: 'paid', paidOn: '2026-10-28' }, { month: '2026-11', status: 'pending' },
-    ],
+    salaryRuns: [3, 2, 1, 0].map((k) => {
+      const month = monthsBack(k);
+      const paid = k > 0 || Number(todayISO().slice(8)) >= 28;
+      return paid ? { month, status: 'paid' as const, paidOn: `${month}-28` } : { month, status: 'pending' as const };
+    }),
     ...lib,
     announcements: [
       { id: 'an1', title: 'PTA General Meeting', message: 'All parents and guardians are invited to the PTA general meeting in the main hall. Agenda: second marking period results, fee schedule and the Christmas programme.', audience: ['parents', 'teachers'], fromName: 'Dr. Edward Karpeh', fromRole: 'principal', date: daysAgo(2) },
       { id: 'an2', title: 'Gradebook deadline reminder', message: 'Teachers are reminded that all Marking Period 2 gradebooks must be submitted to the Principal by the end of this week.', audience: ['teachers'], fromName: 'Dr. Edward Karpeh', fromRole: 'principal', date: daysAgo(4) },
-      { id: 'an3', title: 'Thanksgiving holiday', message: 'School was closed on Thanksgiving Day. Classes resumed the following day as normal.', audience: ['all'], fromName: 'Mrs. Grace Browman', fromRole: 'vice_principal', date: '2026-11-03' },
-      { id: 'an4', title: 'Second instalment due', message: 'The second fee instalment (30%) was due on November 15. Parents with outstanding balances should pay at the Finance Office, by bank deposit or online.', audience: ['parents'], fromName: 'Mr. Robert Tolbert', fromRole: 'finance', date: '2026-11-10' },
+      { id: 'an3', title: 'Thanksgiving holiday', message: 'School was closed on Thanksgiving Day. Classes resumed the following day as normal.', audience: ['all'], fromName: 'Mrs. Grace Browman', fromRole: 'vice_principal', date: sd('2026-11-03') },
+      { id: 'an4', title: 'Second instalment due', message: 'The second fee instalment (30%) was due on November 15. Parents with outstanding balances should pay at the Finance Office, by bank deposit or online.', audience: ['parents'], fromName: 'Mr. Robert Tolbert', fromRole: 'finance', date: sd('2026-11-10') },
     ],
     notifications: [
       { id: 'n1', createdAt: daysAgo(1), title: 'Gradebooks awaiting your approval', body: 'Grade 7A Mathematics, Grade 7A English and Grade 8B General Science were submitted for approval.', link: 'exams-results', toRoles: ['principal'], readBy: [] },
@@ -710,10 +838,10 @@ export function buildSeed(): SchoolState {
       { id: 'fu3', incidentId: 'inc-6', task: 'Return confiscated phone to parent', due: daysAgo(18), done: true },
     ],
     tenants: [
-      { id: 'sch-1', name: 'Innosys Academy', county: 'Montserrado', plan: 'Premium', status: 'active', students: students.length, staff: staff.length, storageGb: 18.4, renewal: '2027-08-31', modules: ['Academics', 'Finance', 'Library', 'Counseling', 'Parent portal'], admin: 'Dr. Edward Karpeh' },
-      { id: 'sch-2', name: 'St. Mary\'s High School', county: 'Margibi', plan: 'Standard', status: 'active', students: 640, staff: 41, storageGb: 9.1, renewal: '2027-01-31', modules: ['Academics', 'Finance', 'Parent portal'], admin: 'Rev. Sr. Agnes Tokpah' },
-      { id: 'sch-3', name: 'Gbarnga Central Academy', county: 'Bong', plan: 'Starter', status: 'onboarding', students: 0, staff: 6, storageGb: 0.3, renewal: '2027-11-30', modules: ['Academics'], admin: 'Mr. Kpadeh Flomo' },
-      { id: 'sch-4', name: 'Buchanan Model School', county: 'Grand Bassa', plan: 'Standard', status: 'suspended', students: 412, staff: 28, storageGb: 6.7, renewal: '2026-10-31', modules: ['Academics', 'Finance'], admin: 'Mrs. Musu Paye' },
+      { id: 'sch-1', name: 'Innosys Academy', county: 'Montserrado', plan: 'Premium', status: 'active', students: students.length, staff: staff.length, storageGb: 18.4, renewal: sd('2027-08-31'), modules: ['Academics', 'Finance', 'Library', 'Counseling', 'Parent portal'], admin: 'Dr. Edward Karpeh' },
+      { id: 'sch-2', name: 'St. Mary\'s High School', county: 'Margibi', plan: 'Standard', status: 'active', students: 640, staff: 41, storageGb: 9.1, renewal: sd('2027-01-31'), modules: ['Academics', 'Finance', 'Parent portal'], admin: 'Rev. Sr. Agnes Tokpah' },
+      { id: 'sch-3', name: 'Gbarnga Central Academy', county: 'Bong', plan: 'Starter', status: 'onboarding', students: 0, staff: 6, storageGb: 0.3, renewal: sd('2027-11-30'), modules: ['Academics'], admin: 'Mr. Kpadeh Flomo' },
+      { id: 'sch-4', name: 'Buchanan Model School', county: 'Grand Bassa', plan: 'Standard', status: 'suspended', students: 412, staff: 28, storageGb: 6.7, renewal: sd('2026-10-31'), modules: ['Academics', 'Finance'], admin: 'Mrs. Musu Paye' },
     ],
     tickets: [
       { id: 'tk-101', schoolId: 'sch-2', subject: 'Parent cannot see second child after linking', priority: 'medium', status: 'open', openedAt: daysAgo(1) },

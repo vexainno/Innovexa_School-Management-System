@@ -1,5 +1,5 @@
 import type { Role, User } from '@/types';
-import { TEST_ACCOUNTS } from '@/data/mockData';
+import { TEST_ACCOUNTS } from './demoAccounts';
 import { ROLE_TITLES } from '@/config/navigation';
 import type { Account } from '@/store/types';
 import { actions, FRESH, getSchool } from '@/store/store';
@@ -16,6 +16,7 @@ export interface AuthService {
   getDemoAccount(role: Role): User | undefined;
   getBySession(session: string): User | undefined;
   sessionFor(user: User): string;
+  changePassword(user: User, current: string, next: string): Promise<{ ok: boolean; error?: string }>;
 }
 
 /** Demonstration accounts used to present the platform. Disabled in fresh (real school) deployments. */
@@ -34,13 +35,18 @@ export function userFromAccount(a: Account): User {
   };
 }
 
+async function demoPasswordMatches(email: string, password: string) {
+  const changed = getSchool().demoPasswords?.[email.toLowerCase()];
+  return changed ? (await hashPassword(password, changed.salt)) === changed.hash : password === DEMO_PASSWORD;
+}
+
 const findAccount = (email: string) => getSchool().accounts.find((a) => a.email === email.trim().toLowerCase());
 
 export const mockAuthService: AuthService = {
   async signIn(email, password) {
     if (!FRESH) {
       const demo = TEST_ACCOUNTS.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
-      if (demo) return password === DEMO_PASSWORD ? { user: demo } : { user: null, error: 'The email or password is incorrect. Please try again.' };
+      if (demo) return (await demoPasswordMatches(demo.email, password)) ? { user: demo } : { user: null, error: 'The email or password is incorrect. Please try again.' };
     }
     const acct = findAccount(email);
     if (acct?.status === 'invited') return { user: null, error: 'This account has not been activated yet. Choose “First time here? Activate your account”.' };
@@ -80,6 +86,25 @@ export const mockAuthService: AuthService = {
       return a ? userFromAccount(a) : undefined;
     }
     return FRESH ? undefined : TEST_ACCOUNTS.find((account) => account.id === session);
+  },
+  async changePassword(user, current, next) {
+    const problem = passwordProblem(next);
+    if (problem) return { ok: false, error: problem };
+    if (current === next) return { ok: false, error: 'Choose a password different from your current one.' };
+    const acct = findAccount(user.email);
+    if (acct?.passwordHash && acct.salt) {
+      if ((await hashPassword(current, acct.salt)) !== acct.passwordHash) return { ok: false, error: 'Your current password is incorrect.' };
+      const salt = newSalt();
+      actions.setAccountPassword(acct.id, await hashPassword(next, salt), salt);
+      return { ok: true };
+    }
+    if (!FRESH && TEST_ACCOUNTS.some((a) => a.email.toLowerCase() === user.email.toLowerCase())) {
+      if (!(await demoPasswordMatches(user.email, current))) return { ok: false, error: 'Your current password is incorrect.' };
+      const salt = newSalt();
+      actions.setDemoPassword(user.email, await hashPassword(next, salt), salt);
+      return { ok: true };
+    }
+    return { ok: false, error: 'This account cannot change its password here.' };
   },
   sessionFor(user) {
     const a = getSchool().accounts.find((x) => x.email === user.email);

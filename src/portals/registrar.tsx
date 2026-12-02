@@ -299,9 +299,14 @@ export function IdNumbers() {
   return (
     <div className="space-y-6 animate-fade-in">
       <Header title="Student Identification Numbers" subtitle="Format: INNO-[year of entry]-[sequence]. Assigned automatically at registration and never reused." />
-      <div className="grid sm:grid-cols-3 gap-4"><Stat label="IDs issued" value={s.students.length} /><Stat label="Duplicates" value={dupes} tone={dupes ? 'error' : 'success'} /><Stat label="Next sequence" value={String(s.students.length + 1).padStart(3, '0')} /></div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Stat label="IDs issued (all time)" value={s.students.length} sub="An ID stays with a student after they leave" />
+        <Stat label="Currently enrolled" value={activeStudents(s).length} tone="success" />
+        <Stat label="Left the school" value={s.students.length - activeStudents(s).length} sub="transferred, withdrawn or graduated" />
+        <Stat label="Duplicates" value={dupes} tone={dupes ? 'error' : 'success'} />
+      </div>
       <Card action={<SearchBox value={q} onChange={setQ} placeholder="Search" />}>
-        <Table head={['Student ID', 'Name', 'Year of entry', 'Status']}>{list.slice(0, 80).map((x) => <tr key={x.id}><td className="font-mono">{x.studentNo}</td><td>{x.name}</td><td>{x.yearEntered}</td><td>{x.status}</td></tr>)}</Table>
+        <Table head={['Student ID', 'Name', 'Year of entry', 'Status']}>{list.slice(0, 80).map((x) => <tr key={x.id}><td className="font-mono">{x.studentNo}</td><td>{x.name}</td><td>{x.yearEntered}</td><td>{x.status === 'active' ? <Pill tone="success">Enrolled</Pill> : <><Pill tone="muted">{x.status.charAt(0).toUpperCase() + x.status.slice(1)}</Pill>{x.statusNote && <span className="block text-xs text-navy-500 mt-1">{x.statusNote}</span>}</>}</td></tr>)}</Table>
       </Card>
     </div>
   );
@@ -311,7 +316,7 @@ export function EnrollmentReports() {
   const s = useSchool();
   const stamp = new Date().toISOString().slice(0, 10);
   const header = ['Class', 'Section', 'Girls', 'Boys', 'Total', 'New this year', 'Parent linked'];
-  const rows = allSections(s).map(({ grade, section }) => { const r = roster(s, grade, section); return [`Grade ${grade}`, section, r.filter((x) => x.gender === 'F').length, r.filter((x) => x.gender === 'M').length, r.length, r.filter((x) => x.yearEntered === 2026).length, r.filter((x) => x.parentLinked).length]; });
+  const rows = allSections(s).map(({ grade, section }) => { const r = roster(s, grade, section); return [`Grade ${grade}`, section, r.filter((x) => x.gender === 'F').length, r.filter((x) => x.gender === 'M').length, r.length, r.filter((x) => x.yearEntered === Number(s.school.academicYear.slice(0, 4))).length, r.filter((x) => x.parentLinked).length]; });
   return (
     <div className="space-y-6 animate-fade-in">
       <Header title="Enrollment Reports" action={<>
@@ -319,7 +324,9 @@ export function EnrollmentReports() {
         <button type="button" className="btn-secondary text-sm" onClick={() => printHtml('Enrollment report', `<h1>${s.school.name} — Enrollment report</h1><p class="muted">${s.school.academicYear} · ${fmtDate(stamp)}</p>${tableHtml(header, rows)}`)}><Printer className="w-4 h-4" /> Print</button>
         <button type="button" className="btn-secondary text-sm" onClick={() => downloadCsv(`Student_list_${stamp}`, ['Student ID', 'Name', 'Gender', 'Class', 'Guardian', 'Phone'], activeStudents(s).map((x) => [x.studentNo, x.name, x.gender, className(x.grade, x.section), x.guardianName, x.guardianPhone]))}>Full student list</button>
       </>} />
-      <Card><Table head={header}>{rows.map((r) => <tr key={`${r[0]}${r[1]}`}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}<tr className="font-semibold"><td>Total</td><td /><td>{rows.reduce((a, r) => a + Number(r[2]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[3]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[4]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[5]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[6]), 0)}</td></tr></Table></Card>
+      <Card><Table head={header}>{rows.map((r) => <tr key={`${r[0]}${r[1]}`}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}<tr className="font-semibold"><td>Total</td><td /><td>{rows.reduce((a, r) => a + Number(r[2]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[3]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[4]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[5]), 0)}</td><td>{rows.reduce((a, r) => a + Number(r[6]), 0)}</td></tr></Table>
+        {s.students.some((x) => x.status !== 'active') && <p className="text-xs text-navy-500 mt-3">Enrolled students only. {s.students.filter((x) => x.status !== 'active').length} student(s) who left this year are listed under Transfers and Withdrawals.</p>}
+      </Card>
     </div>
   );
 }

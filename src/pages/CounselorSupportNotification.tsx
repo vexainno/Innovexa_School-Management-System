@@ -24,11 +24,6 @@ import { useAuth } from '@/context/AuthContext';
 import { actions as schoolActions, activeStudents, className as sectionName, fmtDate as fmtSchoolDate, studentById, useSchool } from '@/store/store';
 
 import {
-  getStudentRiskRecords,
-  type StudentRiskRecord,
-} from '@/data/counselorWorkflow';
-
-import {
   createStudentSupportNotification,
   getStudentSupportNotifications,
   markStudentSupportFollowUp,
@@ -81,10 +76,6 @@ type Feedback = {
 export function CounselorSupportNotifications() {
   const { user } = useAuth();
 
-  const [riskRecords, setRiskRecords] = useState<
-    StudentRiskRecord[]
-  >(getStudentRiskRecords());
-
   const [notifications, setNotifications] = useState<
     StudentSupportNotification[]
   >(getStudentSupportNotifications());
@@ -103,7 +94,6 @@ export function CounselorSupportNotifications() {
   const [showComposer, setShowComposer] = useState(false);
 
   function refreshData() {
-    setRiskRecords(getStudentRiskRecords());
     setNotifications(getStudentSupportNotifications());
   }
 
@@ -139,16 +129,18 @@ export function CounselorSupportNotifications() {
     };
   }, []);
 
-  // Only reviewed students who still need support are eligible.
+  // Students with an open or monitored counseling case (the live case list) are suggested first.
+  const school = useSchool();
   const eligibleStudents = useMemo(
     () =>
-      riskRecords.filter(
-        (record) =>
-          record.level !== 'fine' &&
-          Boolean(record.reviewedAt) &&
-          Boolean(record.reviewedBy)
-      ),
-    [riskRecords]
+      school.counseling
+        .filter((c) => c.status !== 'closed')
+        .map((c) => {
+          const st = studentById(school, c.studentId);
+          return { studentId: c.studentId, studentName: st?.name ?? '', className: st ? sectionName(st.grade, st.section) : '', level: c.intensity, reason: c.category, reviewedAt: c.openedAt, reviewedBy: 'Guidance Counselor' };
+        })
+        .filter((r) => r.studentName),
+    [school]
   );
 
   const filteredNotifications = useMemo(() => {
@@ -189,7 +181,6 @@ export function CounselorSupportNotifications() {
   const selectedStudent = eligibleStudents.find(
     (student) => student.studentId === selectedStudentId
   );
-  const school = useSchool();
   const allStudents = activeStudents(school).slice().sort((a, b) => a.grade - b.grade || a.section.localeCompare(b.section) || a.lastName.localeCompare(b.lastName));
   const flagged = eligibleStudents.map((r) => studentById(school, r.studentId)).filter((x): x is NonNullable<typeof x> => Boolean(x && x.status === 'active'));
   const privateSent = school.notifications.filter((n) => n.studentOnly && n.from === 'counselor');
@@ -206,8 +197,7 @@ export function CounselorSupportNotifications() {
     if (!selectedStudentId) {
       setFeedback({
         type: 'error',
-        message:
-          'Please select a student from the reviewed support register.',
+        message: 'Please select a student.',
       });
       return;
     }
@@ -227,10 +217,10 @@ export function CounselorSupportNotifications() {
     const body = nextSteps.trim() ? `${message.trim()}\n\nSuggested next steps: ${nextSteps.trim()}` : message.trim();
     schoolActions.sendPrivateStudentNotification(chosen.id, title.trim(), body, 'counselor');
     try {
-      // Also keep the counselor's support-register history when the student has a reviewed record.
-      createStudentSupportNotification({ studentId: selectedStudentId, title, message, nextSteps, createdBy: user?.id ?? '' });
+      // Also keep the counselor's support-register history.
+      createStudentSupportNotification({ studentId: chosen.id, studentName: chosen.name, className: sectionName(chosen.grade, chosen.section), title, message, nextSteps, createdBy: user?.id ?? '' });
     } catch {
-      /* not on the reviewed register: delivered privately, register entry not required */
+      /* validation already done above */
     }
     refreshData();
     resetComposer();
@@ -409,10 +399,7 @@ export function CounselorSupportNotifications() {
                 </p>
 
                 <p className="text-navy-500">
-                  {selectedStudent.className} · Internal assessment:{' '}
-                  {selectedStudent.level === 'at_risk'
-                    ? 'At risk'
-                    : 'Moderate support'}
+                  {selectedStudent.className} · Open case: {selectedStudent.reason} ({selectedStudent.level} intensity)
                 </p>
 
                 <p className="text-xs text-navy-500 mt-2">

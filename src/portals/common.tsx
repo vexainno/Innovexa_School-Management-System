@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Download, FileSpreadsheet } from 'lucide-react';
+import { Download, FileSpreadsheet, KeyRound } from 'lucide-react';
+import { mockAuthService } from '@/services/authService';
+import type { User } from '@/types';
 import type { Gradebook } from '@/store/types';
 import {
   attendanceSummary, className, feeAccount, fmtDate, GRADEBOOK_LABEL, money, schoolDays, staffName, studentAverage,
   studentById, uploadedFiles, useSchool, categoryFor, CATEGORY_LABEL, studentAttendance,
 } from '@/store/store';
 import { downloadGradebook } from '@/store/files';
-import { Dialog, Notice, Pill, catTone } from '@/components/kit';
+import { Card, Dialog, Field, Notice, Pill, catTone } from '@/components/kit';
 import { ContactLinks } from './shared';
 
 export function gradebookTone(s: Gradebook['status']) {
@@ -121,5 +123,40 @@ export function AttendanceHistory({ studentId }: { studentId: string }) {
       </div>
       <div className="flex flex-wrap gap-3 mt-2 text-xs text-navy-500">{Object.entries(tone).map(([k, c]) => <span key={k} className="inline-flex items-center gap-1"><span className={`w-2.5 h-2.5 rounded-sm ${c}`} />{k}</span>)}</div>
     </div>
+  );
+}
+
+/** Lets any signed-in user change their own password (it is never visible to the school). */
+export function ChangePasswordCard({ user }: { user: User }) {
+  const [open, setOpen] = useState(false);
+  const [cur, setCur] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const reset = () => { setCur(''); setNext(''); setAgain(''); };
+  const submit = async () => {
+    if (next !== again) { setMsg({ tone: 'error', text: 'The new passwords do not match.' }); return; }
+    setBusy(true);
+    const r = await mockAuthService.changePassword(user, cur, next);
+    setBusy(false);
+    if (r.ok) { reset(); setOpen(false); setMsg({ tone: 'success', text: 'Password changed. Use the new password next time you sign in.' }); }
+    else setMsg({ tone: 'error', text: r.error ?? 'Could not change the password.' });
+  };
+  return (
+    <Card title="Password">
+      {msg && <div className="mb-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
+      {!open ? (
+        <button type="button" className="btn-secondary text-sm" onClick={() => { setOpen(true); setMsg(null); }}><KeyRound className="w-4 h-4" /> Change password</button>
+      ) : (
+        <form className="space-y-3 max-w-sm" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <Field label="Current password"><input type="password" className="input" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
+          <Field label="New password" hint="At least 8 characters, with letters and a number."><input type="password" className="input" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+          <Field label="Repeat new password"><input type="password" className="input" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></Field>
+          <div className="flex gap-2"><button type="submit" className="btn-primary text-sm" disabled={busy || !cur || !next}>{busy ? 'Saving…' : 'Save new password'}</button><button type="button" className="btn-secondary text-sm" onClick={() => { setOpen(false); reset(); }}>Cancel</button></div>
+        </form>
+      )}
+      <p className="text-xs text-navy-400 mt-3">Only you know your password. The school and Innovexa cannot see it.</p>
+    </Card>
   );
 }

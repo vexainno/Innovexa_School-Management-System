@@ -38,15 +38,12 @@ const librarian: Loader = () => import('@/portals/librarian');
 const platform: Loader = () => import('@/portals/platform');
 const teacher: Loader = () => import('@/portals/teacher');
 const student: Loader = () => import('@/portals/student');
-const oldTeacher: Loader = () => import('@/pages/TeacherCounselorPages');
-const oldStudent: Loader = () => import('@/pages/StudentParentPages');
 const teacherAssess: Loader = () => import('@/portals/teacherAssess');
 const studentAssess: Loader = () => import('@/portals/studentAssess');
-const studentPortal: Loader = () => import('@/pages/StudentPortalDashboard');
 const studentAtt: Loader = () => import('@/pages/StudentAttendanceCalendar');
-const studentResults: Loader = () => import('@/pages/StudentResultsPage');
-const studentCounsel: Loader = () => import('@/pages/StudentCounselingAppointments');
 const insights: Loader = () => import('@/portals/insights');
+const classroom: Loader = () => import('@/portals/classroom');
+const counselor: Loader = () => import('@/portals/counselor');
 const counselNotes: Loader = () => import('@/pages/CounselorSupportNotification');
 
 const NOTIFICATIONS = L(shared, 'shared', 'NotificationsPage');
@@ -89,6 +86,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     settings: L(academic, 'a', 'AcademicSettings'),
   },
   vice_principal: {
+    'delegated-approvals': L(principal, 'p', 'DelegatedApprovals'),
     insights: L(insights, 'in', 'InsightsHub'),
     dashboard: L(vp, 'vp', 'VPOverview'),
     'teacher-attendance': L(vp, 'vp', 'TeacherAttendance'),
@@ -196,7 +194,7 @@ const ROUTES: Record<Role, Record<string, Page>> = {
   },
   teacher: {
     insights: L(insights, 'in', 'InsightsHub'),
-    dashboard: L(oldTeacher, 'ot', 'TeacherDashboard'),
+    dashboard: L(classroom, 'cr', 'TeacherDashboard'),
     classes: L(teacher, 't', 'TeacherClasses'),
     subjects: L(teacher, 't', 'TeacherSubjects'),
     timetable: L(teacher, 't', 'TeacherTimetable'),
@@ -208,38 +206,38 @@ const ROUTES: Record<Role, Record<string, Page>> = {
     submissions: L(teacherAssess, 'ta', 'SubmissionsPage'),
     marking: L(teacherAssess, 'ta', 'MarkingPage'),
     gradebook: L(teacher, 't', 'GradebookSubmission'),
-    materials: L(oldTeacher, 'ot', 'TeacherResources'),
+    materials: L(classroom, 'cr', 'TeacherMaterials'),
     'academic-progress': L(teacher, 't', 'AcademicProgress'),
     'student-performance': L(teacher, 't', 'StudentPerformance'),
     notifications: NOTIFICATIONS,
     communication: L(teacher, 't', 'TeacherCommunication'),
   },
   counselor: {
-    dashboard: L(oldTeacher, 'ot', 'CounselorDashboard'),
-    cases: L(oldTeacher, 'ot', 'CounselorCases'),
+    dashboard: L(counselor, 'co', 'CounselorDashboard'),
+    cases: L(counselor, 'co', 'CounselorCases'),
     insights: L(insights, 'in', 'InsightsHub'),
     'at-risk': L(insights, 'in', 'InsightsHub'),
-    interventions: L(oldTeacher, 'ot', 'CounselorInterventions'),
-    'follow-ups': L(oldTeacher, 'ot', 'CounselorFollowUps'),
-    availability: L(oldTeacher, 'ot', 'CounselorAvailability'),
+    interventions: L(counselor, 'co', 'CounselorInterventions'),
+    'follow-ups': L(counselor, 'co', 'CounselorFollowUps'),
+    availability: L(counselor, 'co', 'CounselorAvailability'),
     'early-warning-dashboard': L(insights, 'in', 'InsightsHub'),
     'early-warning': L(insights, 'in', 'InsightsHub'),
     'early-warning-rules': L(insights, 'in', 'InsightsHub'),
     'student-support-notifications': L(counselNotes, 'cn', 'CounselorSupportNotifications'),
   },
   student: {
-    dashboard: L(studentPortal, 'sp', 'StudentPortalDashboard'),
-    classes: L(oldStudent, 'os', 'StudentClasses'),
-    subjects: L(oldStudent, 'os', 'StudentSubjects'),
+    dashboard: L(classroom, 'cr', 'StudentDashboard'),
+    classes: L(classroom, 'cr', 'StudentClasses'),
+    subjects: L(classroom, 'cr', 'StudentSubjects'),
     timetable: L(student, 'st', 'StudentTimetable'),
     assignments: L(studentAssess, 'sa2', 'StudentAssignmentsPage'),
     'online-assessments': L(studentAssess, 'sa2', 'StudentQuizzesPage'),
-    resources: L(oldStudent, 'os', 'StudentResources'),
+    resources: L(classroom, 'cr', 'StudentResources'),
     attendance: L(studentAtt, 'sa', 'StudentAttendanceCalendar'),
-    results: L(studentResults, 'sr', 'StudentResultsPage'),
+    results: L(classroom, 'cr', 'StudentResults'),
     'report-cards': L(student, 'st', 'StudentReportCard'),
     library: L(student, 'st', 'StudentLibrary'),
-    'counseling-appointments': L(studentCounsel, 'sc', 'StudentCounselingAppointments'),
+    'counseling-appointments': L(counselor, 'co', 'StudentCounselingAppointments'),
     announcements: ANNOUNCE_READ,
     notifications: NOTIFICATIONS,
   },

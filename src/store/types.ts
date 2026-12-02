@@ -303,6 +303,10 @@ export interface Incident {
   history: HistoryEntry[];
 }
 
+/**
+ * A counseling case. Leadership sees only the summary fields (category, intensity, status);
+ * notes, interventions and follow-ups are visible to counselors only.
+ */
 export interface CounselingSummary {
   id: string;
   studentId: string;
@@ -310,6 +314,48 @@ export interface CounselingSummary {
   intensity: 'low' | 'medium' | 'high';
   openedAt: string;
   status: 'open' | 'monitoring' | 'closed';
+  source?: 'dean' | 'early_warning' | 'teacher' | 'student' | 'parent' | 'counselor';
+  referredBy?: string;
+  incidentId?: string;
+  reason?: string;
+  notes?: { id: string; at: string; by: string; text: string }[];
+  interventions?: { id: string; date: string; kind: string; summary: string; by: string }[];
+  followUps?: { id: string; due: string; task: string; done: boolean; doneAt?: string }[];
+  closedAt?: string;
+  outcome?: string;
+}
+
+/** A time the counselor is available for students to book. */
+export interface CounselingSlot { id: string; date: string; start: string; end: string; counselorName: string }
+
+export interface CounselingAppointment {
+  id: string;
+  studentId: string;
+  slotId: string;
+  date: string;
+  start: string;
+  end: string;
+  reason: string;
+  status: 'requested' | 'confirmed' | 'declined' | 'completed' | 'cancelled' | 'missed';
+  requestedAt: string;
+  note?: string;
+  caseId?: string;
+}
+
+/** Notes, worksheets, slides or links a teacher shares with one class section. */
+export interface LearningMaterial {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  grade: number;
+  section: string;
+  subject: string;
+  title: string;
+  description: string;
+  kind: 'notes' | 'worksheet' | 'slides' | 'past_paper' | 'video' | 'link' | 'other';
+  link?: string;
+  files: SubmittedFile[];
+  publishedAt: string;
 }
 
 export interface FeeItem {
@@ -600,6 +646,35 @@ export interface RiskReview {
   at: string;
 }
 
+/** The Principal handing approvals to another senior staff member for a limited time. */
+export interface Delegation {
+  id: string;
+  toStaffId: string;
+  toName: string;
+  fromName: string;
+  scope: ('gradebooks' | 'report_cards')[];
+  from: string;
+  until: string;
+  createdAt: string;
+  revokedAt?: string;
+  revokedBy?: string;
+}
+
+/** Cash taken from the Finance Office safe to the bank. */
+export interface CashDeposit { id: string; date: string; amount: number; slipRef: string; by: string }
+
+/** One payment channel's recorded receipts for a month, checked against the bank or provider statement. */
+export interface Reconciliation {
+  id: string;
+  channel: 'Bank deposit' | 'Mobile money' | 'Card' | 'Cash deposits';
+  month: string;
+  recordedTotal: number;
+  statementTotal: number;
+  note: string;
+  by: string;
+  at: string;
+}
+
 export interface AnalyticsSettings {
   /** The school's switch for predictive features (SRS 9.4). Descriptive analytics always stay on. */
   predictive: boolean;
@@ -636,6 +711,8 @@ export interface SchoolState {
     timezone: string;
     academicYear: string;
     currentPeriod: string | null;
+    /** The period whose gradebooks, gradesheets and report cards are being processed (often the one that just ended). */
+    resultsPeriod?: string | null;
     bank: { bank: string; accountName: string; accountNo: string; branch: string; swift: string };
     parentTeacherMessaging: boolean;
     mobileMoney: MobileMoneyWallet[];
@@ -651,6 +728,16 @@ export interface SchoolState {
   /** Attendance registers saved by teachers; days without a register use the school's historical record. */
   classRegisters?: ClassRegister[];
   analytics?: AnalyticsSettings;
+  delegations?: Delegation[];
+  materials?: LearningMaterial[];
+  cashDeposits?: CashDeposit[];
+  reconciliations?: Reconciliation[];
+  counselingSlots?: CounselingSlot[];
+  appointments?: CounselingAppointment[];
+  /** Per-user notification choices: links (pages) the user chose not to be notified about. */
+  userPrefs?: Record<string, { muted: string[] }>;
+  /** Demo builds only: password changes for the demonstration accounts. */
+  demoPasswords?: Record<string, { hash: string; salt: string }>;
   riskReviews?: RiskReview[];
   reportTemplateFile?: { name: string; size: number; uploadedAt: string; active: boolean };
   students: SchoolStudent[];

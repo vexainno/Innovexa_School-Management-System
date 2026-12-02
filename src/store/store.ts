@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Role, User } from '@/types';
 import { buildFreshSchool, buildSeed, feeTotal, roomFor, SEED_VERSION, teacherTotal, todayISO } from './seed';
 import type {
-  AnalyticsSettings, ClassRegister, Payment, RiskReview, Question, Submission, Task,
+  AnalyticsSettings, CashDeposit, ClassRegister, Reconciliation, CounselingAppointment, CounselingSlot, CounselingSummary, Delegation, LearningMaterial, Payment, RiskReview, Question, Submission, Task,
   Account, DayBlock, MobileMoneyWallet, WeekDay,
   Announcement, AppNotification, Audience, BatchStatus, Book, Expense, Gradebook, GradingConfig, Incident,
   MarkRow, ReportTemplate, SchoolState, SchoolStudent, StaffAttendance, Substitution,
@@ -131,35 +131,68 @@ export function categoryFor(avg: number, g: GradingConfig): Category {
 }
 export const CATEGORY_LABEL: Record<Category, string> = { at_risk: 'At-risk', moderate: 'Moderate', good: 'Good / Excellent' };
 
-/** Teacher marks the school can use for analytics (submitted or approved; never drafts). */
-export function subjectTotals(s: SchoolState, studentId: string, opts: { approvedOnly?: boolean } = {}) {
+/**
+ * Subject totals for a student. By default only gradebooks the Principal has approved count, so
+ * every leadership figure uses the same, approved marks. `includeSubmitted` also counts gradebooks
+ * still awaiting approval (never drafts) — for signals such as early warning, not for published figures.
+ */
+export function subjectTotals(s: SchoolState, studentId: string, opts: { includeSubmitted?: boolean } = {}) {
   const st = studentById(s, studentId);
   if (!st) return [] as { subject: string; total: number | null; marks: MarkRow; teacherId: string; status: Gradebook['status'] }[];
   return s.gradebooks
-    .filter((g) => g.grade === st.grade && g.section === st.section && (opts.approvedOnly ? g.status === 'approved' : g.status !== 'draft'))
+    .filter((g) => g.grade === st.grade && g.section === st.section && (opts.includeSubmitted ? g.status === 'approved' || g.status === 'submitted' : g.status === 'approved'))
     .map((g) => ({ subject: g.subject, total: g.marks[studentId]?.total ?? null, marks: g.marks[studentId], teacherId: g.teacherId, status: g.status }));
 }
 
-export function studentAverage(s: SchoolState, studentId: string, opts: { approvedOnly?: boolean } = {}): number | null {
-  const totals = subjectTotals(s, studentId, opts).map((x) => x.total).filter((x): x is number => x != null);
-  if (!totals.length) return null;
+export function studentAverage(s: SchoolState, studentId: string, opts: { includeSubmitted?: boolean } = {}): number | null {
+  const rows = subjectTotals(s, studentId, opts).filter((x) => x.total != null);
+  if (!rows.length) return null;
   if (s.grading.averageMethod === 'weighted') {
-    const rows = subjectTotals(s, studentId, opts).filter((x) => x.total != null);
     const w = rows.reduce((a, r) => a + (s.grading.subjectWeights[r.subject] ?? 1), 0);
     return Math.round((rows.reduce((a, r) => a + (r.total ?? 0) * (s.grading.subjectWeights[r.subject] ?? 1), 0) / w) * 10) / 10;
   }
-  return Math.round((totals.reduce((a, b) => a + b, 0) / totals.length) * 10) / 10;
+  return Math.round((rows.reduce((a, r) => a + (r.total ?? 0), 0) / rows.length) * 10) / 10;
+}
+
+export type MarksState = 'approved' | 'partly_approved' | 'awaiting_approval' | 'not_submitted';
+export const MARKS_STATE_LABEL: Record<MarksState, string> = {
+  approved: 'All subjects approved',
+  partly_approved: 'Some subjects approved',
+  awaiting_approval: 'Awaiting Principal approval',
+  not_submitted: 'Gradebooks not yet submitted',
+};
+
+/** How far a class section's marks have got: approved, awaiting the Principal, or not submitted by teachers. */
+export function sectionMarksState(s: SchoolState, grade: number, section: string) {
+  const subjects = s.assignments.filter((a) => a.grade === grade && a.section === section).map((a) => a.subject);
+  const books = s.gradebooks.filter((g) => g.grade === grade && g.section === section);
+  const status = (subj: string) => books.find((g) => g.subject === subj)?.status ?? 'draft';
+  const approved = subjects.filter((x) => status(x) === 'approved').length;
+  const submitted = subjects.filter((x) => status(x) === 'submitted').length;
+  const outstanding = subjects.length - approved - submitted;
+  const state: MarksState = approved && approved === subjects.length ? 'approved' : approved ? 'partly_approved' : submitted ? 'awaiting_approval' : 'not_submitted';
+  return { state, subjects: subjects.length, approved, submitted, outstanding };
 }
 
 export function schoolPerformance(s: SchoolState) {
-  const avgs = activeStudents(s).map((st) => ({ st, avg: studentAverage(s, st.id) })).filter((x): x is { st: SchoolStudent; avg: number } => x.avg != null);
+  const all = activeStudents(s).map((st) => ({ st, avg: studentAverage(s, st.id) }));
+  const avgs = all.filter((x): x is { st: SchoolStudent; avg: number } => x.avg != null);
+  const missing = all.filter((x) => x.avg == null).map((x) => ({ st: x.st, marks: sectionMarksState(s, x.st.grade, x.st.section) }));
   const overall = avgs.length ? Math.round((avgs.reduce((a, b) => a + b.avg, 0) / avgs.length) * 10) / 10 : 0;
   const byGrade = gradesOf(s).map((grade) => {
     const rows = avgs.filter((x) => x.st.grade === grade);
     const count = (c: Category) => rows.filter((x) => categoryFor(x.avg, s.grading) === c).length;
-    return { grade, at_risk: count('at_risk'), moderate: count('moderate'), good: count('good'), avg: rows.length ? Math.round((rows.reduce((a, b) => a + b.avg, 0) / rows.length) * 10) / 10 : 0 };
+    return {
+      grade, at_risk: count('at_risk'), moderate: count('moderate'), good: count('good'),
+      noMarks: missing.filter((x) => x.st.grade === grade).length,
+      students: all.filter((x) => x.st.grade === grade).length,
+      avg: rows.length ? Math.round((rows.reduce((a, b) => a + b.avg, 0) / rows.length) * 10) / 10 : 0,
+    };
   });
-  return { overall, category: categoryFor(overall, s.grading), byGrade, rows: avgs };
+  return {
+    overall, category: categoryFor(overall, s.grading), byGrade, rows: avgs, missing,
+    coverage: { students: all.length, withMarks: avgs.length, awaiting: missing.filter((x) => x.marks.state === 'awaiting_approval').length, notSubmitted: missing.filter((x) => x.marks.state === 'not_submitted').length },
+  };
 }
 
 export function batchStage(s: SchoolState, grade: number, section: string): BatchStatus {
@@ -219,6 +252,20 @@ const hash = (str: string) => {
   for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
   return (h >>> 0) % 1000;
 };
+/** The period the school is in today: the one set by the Academic Officer, else the marking period containing today. */
+export function periodNow(s: SchoolState, today = todayISO()): string | null {
+  if (s.school.currentPeriod) return s.school.currentPeriod;
+  const p = s.years.find((y) => y.status === 'current')?.periods.find((x) => x.kind !== 'semester' && x.start <= today && x.end >= today);
+  return p?.name ?? null;
+}
+
+/** The period results are being processed for: the one set by the Academic Officer, else the last period that ended. */
+export function resultsPeriod(s: SchoolState, today = todayISO()): string | null {
+  if (s.school.resultsPeriod) return s.school.resultsPeriod;
+  const ended = (s.years.find((y) => y.status === 'current')?.periods ?? []).filter((x) => x.kind !== 'semester' && x.end < today).sort((a, b) => b.end.localeCompare(a.end));
+  return ended[0]?.name ?? periodNow(s, today);
+}
+
 export function studentAttendance(studentId: string, date: string): AttStatus {
   const reg = state.classRegisters?.find((r) => r.date === date && r.marks[studentId]);
   if (reg) return reg.marks[studentId];
@@ -268,17 +315,29 @@ export function feeAccount(s: SchoolState, studentId: string) {
   return { charged, concessions, paid, balance, status, payments, structure, nextDue, overdueSince };
 }
 
+/** Which statement a payment appears on: card and mobile money go through providers; cash and bank slips land in the bank. */
+export const channelOf = (method: Payment['method']): Reconciliation['channel'] =>
+  method.startsWith('Card') ? 'Card' : method.startsWith('Mobile money') ? 'Mobile money' : method === 'Bank deposit' ? 'Bank deposit' : 'Cash deposits';
+
+/** Recorded receipts for a channel and month (cash counts when it is deposited, not when it is received). */
+export function recordedFor(s: SchoolState, channel: Reconciliation['channel'], month: string) {
+  if (channel === 'Cash deposits') return (s.cashDeposits ?? []).filter((d) => d.date.startsWith(month)).reduce((a, d) => a + d.amount, 0);
+  return s.payments.filter((p) => channelOf(p.method) === channel && p.date.startsWith(month)).reduce((a, p) => a + p.amount, 0);
+}
+
 export function financeSummary(s: SchoolState) {
   const income = s.payments.reduce((a, b) => a + b.amount, 0);
   const paidExp = s.expenses.filter((e) => e.status === 'paid');
   const expenses = paidExp.reduce((a, b) => a + b.amount, 0);
   const cashReceipts = s.payments.filter((p) => p.method === 'Cash').reduce((a, b) => a + b.amount, 0);
+  const deposited = (s.cashDeposits ?? []).reduce((a, d) => a + d.amount, 0);
   const opening = 18500;
-  const cashOnHand = Math.round(cashReceipts * 0.12);
-  const bank = opening + income - cashOnHand - expenses;
+  // Cash still in the Finance Office: cash received minus what has been recorded as deposited.
+  const cashOnHand = Math.max(0, cashReceipts - deposited);
+  const bank = opening + (income - cashReceipts) + deposited - expenses;
   const payables = s.expenses.filter((e) => e.status === 'pending');
   const receivables = activeStudents(s).reduce((a, st) => a + feeAccount(s, st.id).balance, 0);
-  const months = ['2026-08', '2026-09', '2026-10', '2026-11'];
+  const months = [3, 2, 1, 0].map((k) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return d.toISOString().slice(0, 7); });
   const monthly = months.map((m) => ({
     month: m,
     revenue: s.payments.filter((p) => p.date.startsWith(m)).reduce((a, b) => a + b.amount, 0),
@@ -286,7 +345,7 @@ export function financeSummary(s: SchoolState) {
   }));
   const thisMonth = todayISO().slice(0, 7);
   return {
-    income, expenses, net: income - expenses, cashOnHand, bank, cash: cashOnHand + bank,
+    income, expenses, net: income - expenses, cashOnHand, bank, cash: cashOnHand + bank, deposited, cashReceipts,
     payables, payablesTotal: payables.reduce((a, b) => a + b.amount, 0), receivables, monthly,
     collectedThisMonth: s.payments.filter((p) => p.date.startsWith(thisMonth)).reduce((a, b) => a + b.amount, 0),
   };
@@ -295,6 +354,16 @@ export function financeSummary(s: SchoolState) {
 /* ------------------------------ notifications ------------------------------ */
 
 export function notificationsFor(s: SchoolState, user: User): AppNotification[] {
+  const muted = new Set(s.userPrefs?.[user.id]?.muted ?? []);
+  return notificationsForAll(s, user).filter((n) => !n.link || !muted.has(n.link.split(':')[0]));
+}
+
+/** Active delegation of approvals to this staff member today, if any. */
+export function activeDelegation(s: SchoolState, staffId: string, scope?: Delegation['scope'][number], today = todayISO()) {
+  return (s.delegations ?? []).find((x) => x.toStaffId === staffId && !x.revokedAt && x.from <= today && x.until >= today && (!scope || x.scope.includes(scope)));
+}
+
+function notificationsForAll(s: SchoolState, user: User): AppNotification[] {
   const linked = user.role === 'parent' ? user.linkedStudentIds ?? [] : user.role === 'student' ? [studentIdForUser(user)] : [];
   return s.notifications
     .filter((n) => {
@@ -527,6 +596,9 @@ export const actions = {
   setCurrentPeriod(name: string | null) {
     update((d) => { d.school.currentPeriod = name; });
   },
+  setResultsPeriod(name: string | null) {
+    update((d) => { d.school.resultsPeriod = name; });
+  },
   addCalendarEvent(ev: { date: string; title: string; kind: SchoolState['calendar'][number]['kind']; internal: boolean }) {
     update((d) => { d.calendar.push({ ...ev, id: uid('ev') }); });
   },
@@ -606,6 +678,115 @@ export const actions = {
     update((d) => notify(d, { title: `Financial report submitted — ${title}`, body: `${by} submitted the report for your review.`, link: 'financial-overview', toRoles: ['principal'] }));
   },
 
+  /* Finance: deposits and reconciliation */
+  recordCashDeposit(x: Omit<CashDeposit, 'id'>) {
+    update((d) => { (d.cashDeposits ??= []).unshift({ ...x, id: uid('dep') }); });
+  },
+  reconcile(x: Omit<Reconciliation, 'id' | 'at'>) {
+    update((d) => {
+      d.reconciliations = (d.reconciliations ?? []).filter((r) => !(r.channel === x.channel && r.month === x.month));
+      d.reconciliations.unshift({ ...x, id: uid('rec'), at: now() });
+      if (Math.abs(x.statementTotal - x.recordedTotal) >= 1) {
+        notify(d, { title: `Reconciliation difference — ${x.channel}`, body: `${x.month}: statement ${x.statementTotal} vs recorded ${x.recordedTotal}. ${x.note}`, link: 'financial-overview', toRoles: ['principal'] });
+      }
+    });
+  },
+
+  /* Learning materials */
+  publishMaterial(m: Omit<LearningMaterial, 'id' | 'publishedAt'>) {
+    update((d) => {
+      d.materials ??= [];
+      d.materials.unshift({ ...m, id: uid('mat'), publishedAt: now() });
+      const ids = d.students.filter((x) => x.status === 'active' && x.grade === m.grade && x.section === m.section).map((x) => x.id);
+      notify(d, { title: `New ${m.subject} material: ${m.title}`, body: `${m.teacherName} shared ${m.kind.replace('_', ' ')} for ${className(m.grade, m.section)}.`, link: 'resources', toStudentIds: ids, studentOnly: true });
+    });
+  },
+  deleteMaterial(id: string) {
+    update((d) => { d.materials = (d.materials ?? []).filter((x) => x.id !== id); });
+  },
+
+  /* Counseling */
+  openCase(c: Omit<CounselingSummary, 'id' | 'openedAt' | 'status'>) {
+    let id = '';
+    update((d) => { id = uid('cs'); d.counseling.unshift({ notes: [], interventions: [], followUps: [], ...c, id, openedAt: now(), status: 'open' }); });
+    return id;
+  },
+  updateCase(id: string, patch: Partial<Pick<CounselingSummary, 'status' | 'intensity' | 'category' | 'outcome'>>) {
+    update((d) => {
+      const c = d.counseling.find((x) => x.id === id);
+      if (!c) return;
+      Object.assign(c, patch);
+      if (patch.status === 'closed') c.closedAt = now();
+    });
+  },
+  addCaseNote(id: string, text: string, by: string) {
+    update((d) => { const c = d.counseling.find((x) => x.id === id); if (c) (c.notes ??= []).unshift({ id: uid('note'), at: now(), by, text }); });
+  },
+  addIntervention(id: string, x: { date: string; kind: string; summary: string }, by: string) {
+    update((d) => { const c = d.counseling.find((y) => y.id === id); if (c) (c.interventions ??= []).unshift({ ...x, id: uid('iv'), by }); });
+  },
+  addCaseFollowUp(id: string, due: string, task: string) {
+    update((d) => { const c = d.counseling.find((y) => y.id === id); if (c) (c.followUps ??= []).push({ id: uid('fu'), due, task, done: false }); });
+  },
+  setCaseFollowUpDone(caseId: string, fuId: string, done: boolean) {
+    update((d) => { const f = d.counseling.find((y) => y.id === caseId)?.followUps?.find((x) => x.id === fuId); if (f) { f.done = done; f.doneAt = done ? now() : undefined; } });
+  },
+  addSlots(slots: Omit<CounselingSlot, 'id'>[]) {
+    update((d) => { d.counselingSlots ??= []; for (const x of slots) if (!d.counselingSlots.some((y) => y.date === x.date && y.start === x.start)) d.counselingSlots.push({ ...x, id: uid('slot') }); d.counselingSlots.sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`)); });
+  },
+  removeSlot(id: string) {
+    update((d) => { d.counselingSlots = (d.counselingSlots ?? []).filter((x) => x.id !== id || (d.appointments ?? []).some((a) => a.slotId === id && ['requested', 'confirmed'].includes(a.status))); });
+  },
+  requestAppointment(studentId: string, slotId: string, reason: string) {
+    update((d) => {
+      const slot = d.counselingSlots?.find((x) => x.id === slotId);
+      if (!slot || (d.appointments ?? []).some((a) => a.slotId === slotId && ['requested', 'confirmed'].includes(a.status))) return;
+      d.appointments ??= [];
+      d.appointments.unshift({ id: uid('apt'), studentId, slotId, date: slot.date, start: slot.start, end: slot.end, reason, status: 'requested', requestedAt: now() });
+      const st = d.students.find((x) => x.id === studentId);
+      notify(d, { title: `Appointment request — ${st?.name ?? 'a student'}`, body: `${fmtDate(slot.date)} at ${slot.start}. Reason given privately.`, link: 'availability', toRoles: ['counselor'] });
+    });
+  },
+  setAppointmentStatus(id: string, status: CounselingAppointment['status'], note?: string) {
+    update((d) => {
+      const a = d.appointments?.find((x) => x.id === id);
+      if (!a) return;
+      a.status = status; if (note !== undefined) a.note = note;
+      if (status === 'confirmed' || status === 'declined' || status === 'cancelled') {
+        notify(d, { title: `Counseling appointment ${status}`, body: `${fmtDate(a.date)} at ${a.start}${note ? ` — ${note}` : ''}`, link: 'counseling-appointments', toStudentIds: [a.studentId], studentOnly: true });
+      }
+    });
+  },
+
+  /* Settings, delegation, passwords */
+  setMutedNotifications(userId: string, muted: string[]) {
+    update((d) => { d.userPrefs = { ...d.userPrefs, [userId]: { muted } }; });
+  },
+  delegateApprovals(x: Omit<Delegation, 'id' | 'createdAt'>) {
+    update((d) => {
+      d.delegations ??= [];
+      for (const old of d.delegations) if (!old.revokedAt) { old.revokedAt = now(); old.revokedBy = `${x.fromName} (replaced)`; }
+      d.delegations.unshift({ ...x, id: uid('dlg'), createdAt: now() });
+      const what = x.scope.map((k) => (k === 'gradebooks' ? 'gradebook approval' : 'report-card release')).join(' and ');
+      notify(d, { title: 'Approvals delegated to you', body: `${x.fromName} delegated ${what} to you from ${fmtDate(x.from)} to ${fmtDate(x.until)}.`, link: 'delegated-approvals', toRoles: ['vice_principal'] });
+      notify(d, { title: 'Principal approvals delegated', body: `${x.toName} will handle ${what} until ${fmtDate(x.until)}. Actions are recorded as made on behalf of the Principal.`, link: 'dashboard', toRoles: ['academic_officer'] });
+    });
+  },
+  revokeDelegation(id: string, by: string) {
+    update((d) => {
+      const x = d.delegations?.find((y) => y.id === id);
+      if (!x || x.revokedAt) return;
+      x.revokedAt = now(); x.revokedBy = by;
+      notify(d, { title: 'Delegation ended', body: `${by} ended the delegation of approvals.`, link: 'dashboard', toRoles: ['vice_principal'] });
+    });
+  },
+  setAccountPassword(accountId: string, passwordHash: string, salt: string) {
+    update((d) => { const a = d.accounts.find((x) => x.id === accountId); if (a) { a.passwordHash = passwordHash; a.salt = salt; } });
+  },
+  setDemoPassword(email: string, hash: string, salt: string) {
+    update((d) => { d.demoPasswords = { ...d.demoPasswords, [email.toLowerCase()]: { hash, salt } }; });
+  },
+
   /* Analytics */
   setAnalyticsSettings(patch: Partial<AnalyticsSettings>, byName: string) {
     update((d) => {
@@ -619,7 +800,10 @@ export const actions = {
       d.riskReviews.unshift({ ...r, id: uid('rr'), at: now() });
       if (r.action === 'referred_counselor') {
         const st = d.students.find((x) => x.id === r.studentId);
-        notify(d, { title: `Referral — ${st?.name ?? 'student'}`, body: `${r.byName} referred ${st?.name ?? 'a student'} after an early-warning flag${r.note ? `: ${r.note}` : '.'}`, link: 'insights', toRoles: ['counselor'] });
+        notify(d, { title: `Referral — ${st?.name ?? 'student'}`, body: `${r.byName} referred ${st?.name ?? 'a student'} after an early-warning flag${r.note ? `: ${r.note}` : '.'}`, link: 'cases', toRoles: ['counselor'] });
+        if (!d.counseling.some((c) => c.studentId === r.studentId && c.status !== 'closed')) {
+          d.counseling.unshift({ id: uid('cs'), studentId: r.studentId, category: 'Academic concern (early warning)', intensity: r.band === 'high' ? 'medium' : 'low', openedAt: now(), status: 'open', source: 'early_warning', referredBy: r.byName, reason: r.note || 'Flagged by the early-warning model and referred by a staff member.', notes: [], interventions: [], followUps: [] });
+        }
       }
     });
   },
@@ -629,11 +813,13 @@ export const actions = {
     update((d) => {
       d.classRegisters ??= [];
       const i = d.classRegisters.findIndex((x) => x.date === r.date && x.grade === r.grade && x.section === r.section);
+      // What was on record before this save (an earlier register, or the school's record for the day).
+      const before = (id: string) => (i >= 0 ? d.classRegisters?.[i].marks[id] : undefined) ?? studentAttendance(id, r.date);
       const rec: ClassRegister = { ...r, id: i >= 0 ? d.classRegisters[i].id : uid('reg'), recordedAt: now() };
       if (i >= 0) d.classRegisters[i] = rec; else d.classRegisters.push(rec);
       const absent = Object.entries(r.marks).filter(([, v]) => v === 'absent').map(([k]) => k);
       notify(d, { title: `Attendance recorded — ${className(r.grade, r.section)}`, body: `${teacherName}: ${Object.keys(r.marks).length - absent.length} present or late, ${absent.length} absent (${fmtDate(r.date)}).`, link: 'student-attendance', toRoles: ['vice_principal'] });
-      for (const sid of absent) {
+      for (const sid of absent.filter((id) => before(id) !== 'absent')) {
         const st = d.students.find((x) => x.id === sid);
         if (st) notify(d, { title: `Absence — ${st.name}`, body: `${st.name} was marked absent from ${className(r.grade, r.section)} on ${fmtDate(r.date)}.`, link: 'attendance', toStudentIds: [sid] });
       }
@@ -738,7 +924,12 @@ export const actions = {
       inc.history.push({ at: now(), by, action });
       const st = d.students.find((x) => x.id === inc.studentId);
       if (patch.status === 'referred_principal') notify(d, { title: `Serious incident referred — ${st?.name}`, body: `${inc.category}. ${inc.outcome ?? ''}`, link: 'discipline-reports', toRoles: ['principal'] });
-      if (patch.status === 'referred_counselor') notify(d, { title: `Student referred by the Dean — ${st?.name}`, body: `${inc.category}. Please follow up.`, link: 'cases', toRoles: ['counselor'] });
+      if (patch.status === 'referred_counselor') {
+        notify(d, { title: `Student referred by the Dean — ${st?.name}`, body: `${inc.category}. A counseling case has been opened.`, link: 'cases', toRoles: ['counselor'] });
+        if (!d.counseling.some((c) => c.incidentId === inc.id && c.status !== 'closed')) {
+          d.counseling.unshift({ id: uid('cs'), studentId: inc.studentId, category: inc.category, intensity: inc.severity === 'serious' ? 'high' : inc.severity === 'moderate' ? 'medium' : 'low', openedAt: now(), status: 'open', source: 'dean', referredBy: by, incidentId: inc.id, reason: inc.description, notes: [], interventions: [], followUps: [] });
+        }
+      }
       if (patch.status) notify(d, { title: `Update on your incident report — ${st?.name}`, body: `Status: ${patch.status.replace('_', ' ')}. Investigation notes stay confidential.`, toUserIds: [inc.reportedBy] });
     });
   },
