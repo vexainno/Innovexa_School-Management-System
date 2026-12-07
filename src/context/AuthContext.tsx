@@ -7,7 +7,6 @@ interface AuthContextType {
   user: User | null;
   login: (email: string, password: string, remember?: boolean) => Promise<Outcome>;
   activate: (email: string, code: string, password: string) => Promise<Outcome>;
-  setupAdmin: (setupCode: string, name: string, email: string, password: string) => Promise<Outcome>;
   logout: () => void;
 }
 
@@ -57,13 +56,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   }, [enter]);
 
-  const setupAdmin = useCallback(async (setupCode: string, name: string, email: string, password: string) => {
-    const r = await authService.setupPlatformAdmin(setupCode, name, email, password);
-    if (!r.user) return { success: false, error: r.error };
-    enter(r.user, true);
-    return { success: true };
-  }, [enter]);
-
   const logout = useCallback(() => {
     remember(null, false);
     window.location.hash = '';
@@ -71,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, activate, setupAdmin, logout }}>
+    <AuthContext.Provider value={{ user, login, activate, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, KeyRound, ShieldCheck } from 'lucide-react';
+import { AlertCircle, KeyRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Dialog } from '@/components/kit';
 
@@ -46,37 +46,5 @@ export function ForgotPasswordDialog({ open, onClose, onActivate }: { open: bool
         <p>Then choose <b>“First time here? Activate your account”</b>, enter your email and the new code, and create a new password.</p>
       </div>
     </Dialog>
-  );
-}
-
-/** First run of a fresh school deployment: create the platform administrator (Innovexa). */
-export function FirstRunSetup({ onCancel }: { onCancel: () => void }) {
-  const { setupAdmin } = useAuth();
-  const [f, setF] = useState({ code: '', name: '', email: '', password: '', confirm: '' });
-  const [error, setError] = useState('');
-  const submit = async () => {
-    setError('');
-    if (f.password !== f.confirm) { setError('The two passwords do not match.'); return; }
-    const r = await setupAdmin(f.code, f.name, f.email, f.password);
-    if (!r.success) setError(r.error ?? 'Setup failed.');
-  };
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-navy-50 p-6">
-      <div className="card p-8 w-full max-w-md">
-        <ShieldCheck className="w-10 h-10 text-navy-700" />
-        <h1 className="text-2xl font-bold font-display text-navy-900 mt-3">Set up this school's platform</h1>
-        <p className="text-sm text-navy-500 mt-1">Create the platform administrator for this deployment with the setup code from Innovexa. You will then add the school's staff accounts. This can be done only once.</p>
-        <div className="space-y-3 mt-5">
-          <input className="input font-mono" placeholder="Setup code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} aria-label="Setup code" autoComplete="off" />
-          <input className="input" placeholder="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Full name" />
-          <input type="email" className="input" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Email" />
-          <input type="password" className="input" placeholder="Password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} aria-label="Password" />
-          <input type="password" className="input" placeholder="Confirm password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} aria-label="Confirm password" />
-          {error && <p className="text-sm text-error-700">{error}</p>}
-          <button type="button" className="btn-primary w-full" disabled={!f.code || !f.name || !f.email || !f.password} onClick={submit}>Create administrator</button>
-          <button type="button" className="btn-ghost w-full" onClick={onCancel}>Back to sign in</button>
-        </div>
-      </div>
-    </div>
   );
 }

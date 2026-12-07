@@ -10,9 +10,6 @@ type Result = { user: User | null; error?: string };
 export interface AuthService {
   signIn(email: string, password: string): Promise<Result>;
   activate(email: string, code: string, password: string): Promise<Result>;
-  setupPlatformAdmin(setupCode: string, name: string, email: string, password: string): Promise<Result>;
-  needsSetup(): boolean;
-  setupAvailable(): boolean;
   getBySession(session: string): User | undefined;
   sessionFor(user: User): string;
   changePassword(user: User, current: string, next: string): Promise<{ ok: boolean; error?: string }>;
@@ -78,17 +75,6 @@ function testUser(t: TestAccount): User {
   };
 }
 
-/* ----------------------------------------------------------------------------------------
- * First-run setup: creating a school's first platform administrator needs the setup code
- * Innovexa gives the person installing the school (VITE_SETUP_CODE_HASH = "salt:hash").
- * Without it the setup screen cannot be used, so a stranger cannot claim a new deployment.
- * -------------------------------------------------------------------------------------- */
-const SETUP = (() => {
-  const raw = import.meta.env.VITE_SETUP_CODE_HASH as string | undefined;
-  const [salt, hash] = raw?.split(':') ?? [];
-  return salt && hash ? { salt, hash } : null;
-})();
-
 const findAccount = (email: string) => getSchool().accounts.find((a) => a.email === email.trim().toLowerCase());
 
 export const authService: AuthService = {
@@ -108,23 +94,6 @@ export const authService: AuthService = {
     }
     const problem = passwordProblem(password);
     if (problem) return { user: null, error: problem };
-    const salt = newSalt();
-    actions.activateAccount(acct.id, await hashPassword(password, salt), salt);
-    return { user: userFromAccount({ ...acct, status: 'active' }) };
-  },
-  needsSetup() {
-    return !getSchool().accounts.some((a) => a.role === 'super_admin');
-  },
-  setupAvailable() {
-    return SETUP != null;
-  },
-  async setupPlatformAdmin(setupCode, name, email, password) {
-    if (!this.needsSetup()) return { user: null, error: 'Setup has already been completed.' };
-    if (!SETUP || (await hashPassword(setupCode.trim(), SETUP.salt)) !== SETUP.hash) return { user: null, error: 'That setup code is not valid. Ask Innovexa for the code for this deployment.' };
-    if (testAccount(email)) return { user: null, error: 'Use a real email address for the platform administrator.' };
-    const problem = passwordProblem(password);
-    if (problem) return { user: null, error: problem };
-    const acct = actions.createAccount({ email, name, role: 'super_admin', studentIds: [], createdBy: 'First-run setup' });
     const salt = newSalt();
     actions.activateAccount(acct.id, await hashPassword(password, salt), salt);
     return { user: userFromAccount({ ...acct, status: 'active' }) };

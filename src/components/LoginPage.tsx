@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { School, Mail, Lock, Eye, EyeOff, AlertCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { authService } from '@/services/authService';
-import { ActivateAccountDialog, FirstRunSetup, ForgotPasswordDialog } from './AccountAccess';
+import { ActivateAccountDialog, ForgotPasswordDialog } from './AccountAccess';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -14,7 +13,6 @@ export function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [showForgot, setShowForgot] = useState(false);
   const [showActivate, setShowActivate] = useState(false);
-  const [showSetup, setShowSetup] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,9 +23,6 @@ export function LoginPage() {
     setLoading(false);
   };
 
-  // A new deployment is claimed with the setup code Innovexa provides; the link shows only until then.
-  if (showSetup) return <FirstRunSetup onCancel={() => setShowSetup(false)} />;
-  const canSetUp = authService.needsSetup() && authService.setupAvailable();
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-navy-950">
@@ -158,9 +153,6 @@ export function LoginPage() {
             <p className="text-sm text-navy-600">First time here?</p>
             <button type="button" onClick={() => setShowActivate(true)} className="mt-1 text-sm font-semibold text-navy-800 hover:underline">Activate your account with the code from your school</button>
           </div>
-          {canSetUp && (
-            <p className="mt-4 text-center text-xs text-navy-500">New deployment? <button type="button" onClick={() => setShowSetup(true)} className="font-semibold text-navy-700 hover:underline">Set up this school</button></p>
-          )}
 
           
 

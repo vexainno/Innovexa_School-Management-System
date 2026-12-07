@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Creates Innovexa's private developer test accounts (one per role) and a setup code.
+ * Creates Innovexa's private developer test accounts (one per role).
  *
  *   npm run test-accounts
  *
  * Writes two files, both ignored by git:
- *   .env.local                  VITE_TEST_ACCOUNTS (hashes only) and VITE_SETUP_CODE_HASH, read by `npm run dev`
- *   TEST-ACCOUNTS.private.md    the emails, passwords and setup code — keep it in the team's password manager
+ *   .env.local                  VITE_TEST_ACCOUNTS (hashes only), read by `npm run dev`
+ *   TEST-ACCOUNTS.private.md    the emails and passwords — keep it in the team's password manager
  *
  * Running it again replaces every password. For a staging deployment, copy the two VITE_ values
  * into that host's environment settings. Never set VITE_TEST_ACCOUNTS for a school's production
@@ -45,15 +45,13 @@ const rows = ROLES.map(([role, title]) => {
   const s = salt();
   return { role, name: `Test ${title}`, email: `${role.replace('_', '.')}@${DOMAIN}`, password: pw, salt: s, hash: hash(pw, s) };
 });
-const setupCode = `${password(5)}-${password(5)}-${password(5)}`.toUpperCase();
-const setupSalt = salt();
 
 const accountsJson = JSON.stringify(rows.map(({ email, name, role, salt: s, hash: h }) => ({ email, name, role, salt: s, hash: h })));
 const envPath = join(root, '.env.local');
 const keep = existsSync(envPath)
   ? readFileSync(envPath, 'utf8').split('\n').filter((l) => l.trim() && !/^VITE_TEST_ACCOUNTS=|^VITE_SETUP_CODE_HASH=/.test(l))
   : [];
-writeFileSync(envPath, [...keep, `VITE_TEST_ACCOUNTS='${accountsJson}'`, `VITE_SETUP_CODE_HASH=${setupSalt}:${hash(setupCode, setupSalt)}`, ''].join('\n'));
+writeFileSync(envPath, [...keep, `VITE_TEST_ACCOUNTS='${accountsJson}'`, ''].join('\n'));
 
 const md = [
   '# InnosysEdu developer test accounts — PRIVATE',
@@ -66,14 +64,12 @@ const md = [
   '| --- | --- | --- |',
   ...rows.map((r) => `| ${r.name.replace('Test ', '')} | ${r.email} | \`${r.password}\` |`),
   '',
-  `**Setup code** (creates a deployment's first platform administrator, once): \`${setupCode}\``,
-  '',
   'Staff test accounts appear in the staff list after their first sign-in, so the Academic Officer can give the test teacher classes.',
   'To give the test student or parent records, register a student (or parent) in the Registrar workspace with the same email address.',
   '',
 ].join('\n');
 writeFileSync(join(root, 'TEST-ACCOUNTS.private.md'), md);
 
-console.log(`Created ${rows.length} test accounts and a setup code.`);
+console.log(`Created ${rows.length} test accounts.`);
 console.log('  .env.local                (hashes; used by npm run dev and npm run build)');
 console.log('  TEST-ACCOUNTS.private.md  (passwords; keep private)');

@@ -32,7 +32,6 @@ except the school name.
 | Setting | Development / staging | A school's production deployment |
 |---|---|---|
 | `VITE_SCHOOL_NAME` | optional | the school's name |
-| `VITE_SETUP_CODE_HASH` | from `npm run test-accounts` | a code generated for that deployment |
 | `VITE_TEST_ACCOUNTS` | from `npm run test-accounts` | **leave empty** — no test account can sign in |
 
 ## Developer test accounts
@@ -42,7 +41,7 @@ Academic Officer, Registrar, Finance Director, Dean, Counselor, Librarian, Teach
 
 - `npm run test-accounts` generates them with strong random passwords and writes two files that git ignores:
   `.env.local` (password **hashes** only, read by `npm run dev` and `npm run build`) and
-  `TEST-ACCOUNTS.private.md` (the emails, passwords and setup code — keep it in the team's password manager).
+  `TEST-ACCOUNTS.private.md` (the emails and passwords — keep it in the team's password manager).
   Running it again replaces every password.
 - Test emails use the reserved `.test` domain (for example `principal@innosysedu.test`), so they can never belong
   to a real person.
@@ -58,9 +57,11 @@ When the backend is connected, the same accounts are created in the development 
 
 ## Setting up a school
 
-1. **Claim the deployment.** On the login page choose *Set up this school* and enter the setup code Innovexa
-   generated for that deployment, then create the platform administrator. The link disappears once done, and
-   without the code nobody can claim a new deployment.
+Every school runs the same codebase with its own configuration. There is no self-service setup screen.
+
+1. **Platform administrator.** Innovexa creates the school's first platform administrator account when it
+   configures the deployment (once the backend is connected, directly in that school's database). The
+   administrator receives an activation code and creates their own password.
 2. **Staff accounts.** Platform Admin → Platform Users → *School staff accounts*: create each staff member
    (Principal, VP, Registrar, Teachers…). Each gets a 6-digit activation code.
 3. Staff choose *First time here? Activate your account* and **create their own password**.
