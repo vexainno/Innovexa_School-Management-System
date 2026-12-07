@@ -91,7 +91,6 @@ export const getSchool = () => state;
 /* ------------------------------ helpers ------------------------------ */
 
 let counter = 0;
-const activationCode = () => String(Math.floor(100000 + Math.random() * 900000));
 
 export interface ImportRow {
   firstName: string; lastName: string; gender: 'M' | 'F'; dob: string; grade: number; section: string;
@@ -1029,7 +1028,7 @@ export const actions = {
   },
 
   /* Accounts (students, parents, staff). Passwords are chosen by the person and stored only as a salted hash. */
-  createAccount(a: Omit<Account, 'id' | 'status' | 'activationCode' | 'createdAt'>): Account {
+  createAccount(a: Omit<Account, 'id' | 'status' | 'createdAt'>): Account {
     let out: Account | undefined;
     update((d) => {
       const existing = d.accounts.find((x) => x.email.toLowerCase() === a.email.toLowerCase());
@@ -1038,7 +1037,7 @@ export const actions = {
         out = existing;
         return;
       }
-      out = { ...a, email: a.email.trim().toLowerCase(), id: uid('acct'), status: 'invited', activationCode: activationCode(), createdAt: now() };
+      out = { ...a, email: a.email.trim().toLowerCase(), id: uid('acct'), status: 'invited', createdAt: now() };
       d.accounts.push(out);
     });
     return out!;
@@ -1047,10 +1046,11 @@ export const actions = {
     update((d) => { const a = d.accounts.find((x) => x.id === id); if (a) { a.passwordHash = passwordHash; a.salt = salt; a.status = 'active'; } });
   },
   resetAccess(id: string) {
-    update((d) => { const a = d.accounts.find((x) => x.id === id); if (a) { a.status = 'invited'; a.passwordHash = undefined; a.salt = undefined; a.activationCode = activationCode(); } });
+    update((d) => { const a = d.accounts.find((x) => x.id === id); if (a) { a.status = 'invited'; a.passwordHash = undefined; a.salt = undefined; } });
   },
+  /** Disable an account, or enable it again (back to active if the person already created a password). */
   setAccountStatus(id: string, status: Account['status']) {
-    update((d) => { const a = d.accounts.find((x) => x.id === id); if (a) a.status = status; });
+    update((d) => { const a = d.accounts.find((x) => x.id === id); if (a) a.status = status === 'disabled' ? 'disabled' : a.passwordHash ? 'active' : 'invited'; });
   },
   importStudents(rows: ImportRow[], by: string) {
     const created: { studentId: string; studentNo: string; name: string }[] = [];
@@ -1080,7 +1080,7 @@ export const actions = {
           const e = email.trim().toLowerCase();
           const ex = d.accounts.find((x) => x.email === e);
           if (ex) { if (!ex.studentIds.includes(st!.id)) ex.studentIds.push(st!.id); return; }
-          d.accounts.push({ id: uid('acct'), email: e, name, role, studentIds: [st!.id], status: 'invited', activationCode: activationCode(), createdAt: now(), createdBy: by });
+          d.accounts.push({ id: uid('acct'), email: e, name, role, studentIds: [st!.id], status: 'invited', createdAt: now(), createdBy: by });
         };
         if (r.studentEmail) make(r.studentEmail, st.name, 'student');
         if (r.parentEmail) make(r.parentEmail, r.parentName, 'parent');
@@ -1101,7 +1101,7 @@ export const actions = {
     update((d) => {
       const staffId = uid('stf');
       d.staff.push({ id: staffId, staffNo: `STF-${String(d.staff.length + 1).padStart(3, '0')}`, name: input.name, role: input.role === 'teacher' ? 'teacher' : 'administration', position: input.position, phone: input.phone, email: input.email, subjects: input.subjects, monthlySalary: 0, joined: todayISO() });
-      out = { id: uid('acct'), email: input.email.trim().toLowerCase(), name: input.name, role: input.role, studentIds: [], staffId, status: 'invited', activationCode: activationCode(), createdAt: now(), createdBy: by };
+      out = { id: uid('acct'), email: input.email.trim().toLowerCase(), name: input.name, role: input.role, studentIds: [], staffId, status: 'invited', createdAt: now(), createdBy: by };
       d.accounts.push(out);
       d.platformLog.unshift({ id: uid('pl'), at: now(), actor: by, action: `Created ${input.role.replace('_', ' ')} account`, target: input.email });
     });

@@ -9,7 +9,7 @@ type Result = { user: User | null; error?: string };
 /** Frontend contract. The real sign-in integration implements this without changing the screens. */
 export interface AuthService {
   signIn(email: string, password: string): Promise<Result>;
-  activate(email: string, code: string, password: string): Promise<Result>;
+  activate(email: string, password: string): Promise<Result>;
   getBySession(session: string): User | undefined;
   sessionFor(user: User): string;
   changePassword(user: User, current: string, next: string): Promise<{ ok: boolean; error?: string }>;
@@ -82,16 +82,22 @@ export const authService: AuthService = {
     const t = testAccount(email);
     if (t) return (await hashPassword(password, t.salt)) === t.hash ? { user: testUser(t) } : { user: null, error: WRONG };
     const acct = findAccount(email);
-    if (acct?.status === 'invited') return { user: null, error: 'This account has not been activated yet. Choose “First time here? Activate your account”.' };
+    if (acct?.status === 'invited') return { user: null, error: 'You have not created your password yet. Choose “First time here? Create your password”.' };
     if (acct?.status === 'disabled') return { user: null, error: 'This account is disabled. Please contact the school office.' };
     if (acct?.passwordHash && acct.salt && (await hashPassword(password, acct.salt)) === acct.passwordHash) return { user: userFromAccount(acct) };
     return { user: null, error: WRONG };
   },
-  async activate(email, code, password) {
+  /**
+   * First sign-in: the person enters the email the school registered and chooses their own password.
+   * Works only while the account has no password yet (new, or reset by the school).
+   * BACKEND: send a one-click confirmation link to the email before the password takes effect,
+   * so nobody else can claim an account just by knowing its email address.
+   */
+  async activate(email, password) {
     const acct = findAccount(email);
-    if (!acct || acct.status !== 'invited' || acct.activationCode !== code.trim()) {
-      return { user: null, error: 'We could not match that email and activation code. Check the code given by the school.' };
-    }
+    if (acct?.status === 'active') return { user: null, error: 'This email already has a password. Sign in instead, or ask the school to reset it if you forgot it.' };
+    if (acct?.status === 'disabled') return { user: null, error: 'This account is disabled. Please contact the school office.' };
+    if (!acct) return { user: null, error: 'This email is not registered with the school. Use the email you gave the school office.' };
     const problem = passwordProblem(password);
     if (problem) return { user: null, error: problem };
     const salt = newSalt();

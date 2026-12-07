@@ -151,7 +151,7 @@ export function LoginPage() {
 
           <div className="mt-6 rounded-xl border border-navy-200 bg-white p-4 text-center">
             <p className="text-sm text-navy-600">First time here?</p>
-            <button type="button" onClick={() => setShowActivate(true)} className="mt-1 text-sm font-semibold text-navy-800 hover:underline">Activate your account with the code from your school</button>
+            <button type="button" onClick={() => setShowActivate(true)} className="mt-1 text-sm font-semibold text-navy-800 hover:underline">Create your password</button>
           </div>
 
           

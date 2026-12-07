@@ -60,16 +60,17 @@ When the backend is connected, the same accounts are created in the development 
 Every school runs the same codebase with its own configuration. There is no self-service setup screen.
 
 1. **Platform administrator.** Innovexa creates the school's first platform administrator account when it
-   configures the deployment (once the backend is connected, directly in that school's database). The
-   administrator receives an activation code and creates their own password.
+   configures the deployment (once the backend is connected, directly in that school's database).
 2. **Staff accounts.** Platform Admin → Platform Users → *School staff accounts*: create each staff member
-   (Principal, VP, Registrar, Teachers…). Each gets a 6-digit activation code.
-3. Staff choose *First time here? Activate your account* and **create their own password**.
+   (Principal, VP, Registrar, Teachers…) with the email they will use.
+3. Each person opens the portal, chooses *First time here? Create your password*, enters their registered email
+   and **creates their own password**. From then on they sign in with that email and password.
 4. **Structure.** Academic Officer: academic year and periods, classes and sections, subjects and teacher
    assignments, grading. Finance: fee structures and how parents pay. Vice Principal: the school day and timetable.
 5. **Students and parents.** Registrar → Student Registration → *Bulk import from Excel* (the template has headings
-   only). Student IDs, fee accounts and student/parent logins are created; print the activation slips.
-6. Students and parents activate the same way. Passwords are stored only as salted PBKDF2 hashes and are never
+   only). Student IDs, fee accounts and student/parent logins are created; print the sign-in instructions if useful.
+6. Students and parents create their passwords the same way. Forgotten password: the Registrar (students and
+   parents) or the Platform Admin (staff) chooses *Reset password*, and the person creates a new one. Passwords are stored only as salted PBKDF2 hashes and are never
    visible to the school.
 
 There is no switch-user option: each person sees only their own workspace and can sign out.
@@ -173,5 +174,7 @@ payment-provider checkout (no card details in the app), and a real notification 
   Orange Money merchant APIs) and a backend that holds the keys and confirms payments by webhook.
 - Attendance comes only from registers teachers take; days without a register show as "not recorded".
 - Accounts, the uploaded report-card template and book covers are stored in the browser until the backend exists,
-  so they are per device. Activation codes are handed out by the school (no email/SMS provider is connected yet).
+  so they are per device. First-time password creation is not yet
+  confirmed by email: anyone who knows a registered email that has no password yet could set it. The backend must
+  send a confirmation link to the email before the password takes effect.
 - PDF output uses the browser's "Print / Save as PDF"; spreadsheets download as `.csv` / `.xlsx`.

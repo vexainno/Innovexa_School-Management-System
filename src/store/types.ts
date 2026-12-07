@@ -77,7 +77,6 @@ export interface Account {
   studentIds: string[];
   staffId?: string;
   status: 'invited' | 'active' | 'disabled';
-  activationCode: string;
   passwordHash?: string;
   salt?: string;
   createdAt: string;

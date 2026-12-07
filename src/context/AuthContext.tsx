@@ -6,7 +6,7 @@ type Outcome = { success: boolean; error?: string };
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string, remember?: boolean) => Promise<Outcome>;
-  activate: (email: string, code: string, password: string) => Promise<Outcome>;
+  activate: (email: string, password: string) => Promise<Outcome>;
   logout: () => void;
 }
 
@@ -49,8 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   }, [enter]);
 
-  const activate = useCallback(async (email: string, code: string, password: string) => {
-    const r = await authService.activate(email, code, password);
+  const activate = useCallback(async (email: string, password: string) => {
+    const r = await authService.activate(email, password);
     if (!r.user) return { success: false, error: r.error };
     enter(r.user, true);
     return { success: true };

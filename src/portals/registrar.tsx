@@ -44,7 +44,7 @@ export function StudentRegistration(props: PageProps) {
   return (
     <div className="space-y-6 animate-fade-in">
       <Header title="Student Registration" subtitle="Register one student, or import a whole list from Excel. Student IDs, fee accounts and portal accounts are created automatically." />
-      <Tabs tabs={[{ id: 'single', label: 'Register one student' }, { id: 'bulk', label: 'Bulk import from Excel' }, { id: 'accounts', label: 'Portal accounts and activation codes' }]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ id: 'single', label: 'Register one student' }, { id: 'bulk', label: 'Bulk import from Excel' }, { id: 'accounts', label: 'Portal accounts' }]} value={tab} onChange={setTab} />
       {tab === 'single' && <SingleRegistration {...props} />}
       {tab === 'bulk' && <BulkImport onDone={() => setTab('accounts')} />}
       {tab === 'accounts' && <AccountsPanel />}
@@ -78,8 +78,8 @@ function SingleRegistration({ onNavigate }: PageProps) {
             <div className="flex-1">
               <p className="font-semibold text-navy-900">{created.name} registered — Student ID <span className="font-mono">{created.studentNo}</span></p>
               <p className="text-sm text-navy-600 mt-1">Placed in {className(created.grade, created.section)}. Fee account created from the configured fee structure: <b>{money(fee.charged)}</b> (balance {money(fee.balance)}). The Finance Director and class teachers were notified automatically.</p>
-              {accts.length > 0 && <div className="mt-3 rounded-lg bg-navy-50 p-3 text-sm">{accts.map((a) => <p key={a.id}>{a.role === 'parent' ? 'Parent' : 'Student'} login: <b>{a.email}</b> · activation code <span className="font-mono font-bold">{a.activationCode}</span></p>)}</div>}
-              <div className="flex flex-wrap gap-2 mt-3">{accts.length > 0 && <button type="button" className="btn-primary text-sm" onClick={() => printHtml('Activation slips', slipHtml(s, accts))}><Printer className="w-4 h-4" /> Print activation slips</button>}<button type="button" className="btn-secondary text-sm" onClick={() => onNavigate('profiles')}>Open profiles</button><button type="button" className="btn-secondary text-sm" onClick={() => { setDone(null); setF(EMPTY); setStudentEmail(''); }}>Register another</button></div>
+              {accts.length > 0 && <div className="mt-3 rounded-lg bg-navy-50 p-3 text-sm">{accts.map((a) => <p key={a.id}>{a.role === 'parent' ? 'Parent' : 'Student'} login: <b>{a.email}</b></p>)}</div>}
+              <div className="flex flex-wrap gap-2 mt-3">{accts.length > 0 && <button type="button" className="btn-primary text-sm" onClick={() => printHtml('Sign-in instructions', slipHtml(s, accts))}><Printer className="w-4 h-4" /> Print sign-in instructions</button>}<button type="button" className="btn-secondary text-sm" onClick={() => onNavigate('profiles')}>Open profiles</button><button type="button" className="btn-secondary text-sm" onClick={() => { setDone(null); setF(EMPTY); setStudentEmail(''); }}>Register another</button></div>
             </div>
           </div>
         </Card>
@@ -100,7 +100,7 @@ function SingleRegistration({ onNavigate }: PageProps) {
             <Field label="Guardian email (for parent portal login)"><input type="email" className="input" value={f.guardianEmail} onChange={set('guardianEmail')} /></Field>
             <Field label="Student email (for student portal login)"><input type="email" className="input" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} /></Field>
           </div>
-          <p className="text-xs text-navy-400 mt-3">When an email is given, a portal account is created with an activation code. The student or parent signs in with that email and creates their own password.</p>
+          <p className="text-xs text-navy-400 mt-3">When an email is given, a portal account is created. The student or parent creates their own password the first time, using that email.</p>
           <div className="flex justify-end mt-4"><button type="button" className="btn-primary" disabled={!valid} onClick={register}><UserPlus className="w-4 h-4" /> Register student</button></div>
         </Card>
       )}
@@ -194,7 +194,7 @@ export function GuardianRecords() {
         </Table>
       </Card>
       <Dialog open={!!st} onClose={() => setLinking(null)} title="Link parent account" footer={<><button type="button" className="btn-secondary" onClick={() => setLinking(null)}>Cancel</button><button type="button" className="btn-primary" disabled={!verified} onClick={() => { if (st) { actions.updateStudent(st.id, { parentLinked: true }); if (st.guardianEmail) actions.createAccount({ email: st.guardianEmail, name: st.guardianName, role: 'parent', studentIds: [st.id], createdBy: 'Registrar' }); } setLinking(null); }}>Link account</button></>}>
-        {st && <div className="space-y-3 text-sm"><p>Link <b>{st.guardianName}</b> ({st.guardianRelation}) to <b>{st.name}</b>, {className(st.grade, st.section)}.</p><p className="text-navy-500">The parent will see only this child's permitted records: attendance, published results, released report cards, fees and school messages.</p><p className="text-navy-500">{st.guardianEmail ? `A parent login is created for ${st.guardianEmail}. Find the activation code under Student Registration → Portal accounts.` : 'Add the guardian\'s email in Student Profiles first so they can get a login.'}</p><label className="flex items-start gap-2"><input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} className="mt-1" /> I have verified the guardian's identity and relationship (ID card and birth certificate or court document).</label></div>}
+        {st && <div className="space-y-3 text-sm"><p>Link <b>{st.guardianName}</b> ({st.guardianRelation}) to <b>{st.name}</b>, {className(st.grade, st.section)}.</p><p className="text-navy-500">The parent will see only this child's permitted records: attendance, published results, released report cards, fees and school messages.</p><p className="text-navy-500">{st.guardianEmail ? `A parent login is created for ${st.guardianEmail}. The parent creates their own password with that email the first time they sign in.` : 'Add the guardian\'s email in Student Profiles first so they can get a login.'}</p><label className="flex items-start gap-2"><input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} className="mt-1" /> I have verified the guardian's identity and relationship (ID card and birth certificate or court document).</label></div>}
       </Dialog>
     </div>
   );

@@ -96,10 +96,10 @@ function validateRows(raw: unknown[][], s: SchoolState): Parsed[] {
 export function slipHtml(s: SchoolState, accts: Account[]) {
   return accts.map((a) => {
     const kids = a.studentIds.map((id) => studentById(s, id)).filter(Boolean).map((st) => `${st!.name} (${className(st!.grade, st!.section)})`).join(', ');
-    return `<div class="box" style="margin-bottom:18px;page-break-inside:avoid"><h2 style="margin-top:0">${esc(s.school.name)} — Portal access</h2>
+    return `<div class="box" style="margin-bottom:18px;page-break-inside:avoid"><h2 style="margin-top:0">${esc(s.school.name)} — How to sign in to the school portal</h2>
       <p><b>${esc(a.name)}</b> · ${esc(a.role === 'parent' ? 'Parent / Guardian' : 'Student')}${kids ? ` · ${esc(kids)}` : ''}</p>
-      <table><tr><th>Sign-in email</th><td>${esc(a.email)}</td></tr><tr><th>Activation code</th><td style="font-size:20px;letter-spacing:4px"><b>${esc(a.activationCode)}</b></td></tr></table>
-      <p class="muted">Open the school portal, choose “First time here? Activate your account”, enter this email and code, then create your own password. Keep your password private — the school will never ask for it.</p></div>`;
+      <table><tr><th>Your sign-in email</th><td style="font-size:16px"><b>${esc(a.email)}</b></td></tr></table>
+      <p class="muted">The first time: open the school portal, choose “First time here? Create your password”, enter this email and choose your own password. After that, sign in with this email and your password. Keep your password private — the school will never ask for it.</p></div>`;
   }).join('');
 }
 
@@ -150,10 +150,10 @@ export function BulkImport({ onDone }: { onDone: () => void }) {
           <CheckCircle2 className="w-6 h-6 text-success-600 shrink-0" />
           <div className="flex-1">
             <p className="font-semibold text-navy-900">{result.count} students imported</p>
-            <p className="text-sm text-navy-600 mt-1">Each student received a student ID and a fee account from the fee structure. {result.accounts.length} portal accounts (students and parents) are ready to activate. Give each person their activation code — they create their own password the first time they sign in.</p>
+            <p className="text-sm text-navy-600 mt-1">Each student received a student ID and a fee account from the fee structure. {result.accounts.length} portal accounts (students and parents) are ready. Each person creates their own password the first time, using the email the school registered.</p>
             <div className="flex flex-wrap gap-2 mt-4">
-              <button type="button" className="btn-primary text-sm" onClick={() => printHtml('Activation slips', slipHtml(s, result.accounts))}><Printer className="w-4 h-4" /> Print activation slips</button>
-              <button type="button" className="btn-secondary text-sm" onClick={() => downloadCsv('activation_codes', ['Name', 'Role', 'Email', 'Activation code', 'Linked students'], result.accounts.map((a) => [a.name, a.role, a.email, a.activationCode, a.studentIds.map((id) => studentById(s, id)?.name).join('; ')]))}><Download className="w-4 h-4" /> Download codes (.csv)</button>
+              <button type="button" className="btn-primary text-sm" onClick={() => printHtml('Sign-in instructions', slipHtml(s, result.accounts))}><Printer className="w-4 h-4" /> Print sign-in instructions</button>
+              <button type="button" className="btn-secondary text-sm" onClick={() => downloadCsv('portal_accounts', ['Name', 'Role', 'Email', 'Linked students'], result.accounts.map((a) => [a.name, a.role, a.email, a.studentIds.map((id) => studentById(s, id)?.name).join('; ')]))}><Download className="w-4 h-4" /> Download account list (.csv)</button>
               <button type="button" className="btn-secondary text-sm" onClick={() => { setResult(null); setRows(null); setFile(null); onDone(); }}>Done</button>
             </div>
           </div>
@@ -219,19 +219,18 @@ export function AccountsPanel() {
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Portal accounts" value={s.accounts.filter((a) => a.role === 'student' || a.role === 'parent').length} />
         <Stat label="Activated" value={s.accounts.filter((a) => (a.role === 'student' || a.role === 'parent') && a.status === 'active').length} tone="success" />
-        <Stat label="Waiting for activation" value={s.accounts.filter((a) => (a.role === 'student' || a.role === 'parent') && a.status === 'invited').length} tone="warning" />
+        <Stat label="Password not created yet" value={s.accounts.filter((a) => (a.role === 'student' || a.role === 'parent') && a.status === 'invited').length} tone="warning" />
       </div>
-      <Card action={<div className="flex flex-wrap gap-2"><div className="w-56"><SearchBox value={q} onChange={setQ} placeholder="Name or email" /></div><select className="input py-2 text-sm w-36" value={role} onChange={(e) => setRole(e.target.value as typeof role)} aria-label="Role"><option value="all">Students and parents</option><option value="student">Students</option><option value="parent">Parents</option></select>{invited.length > 0 && <button type="button" className="btn-secondary text-sm" onClick={() => printHtml('Activation slips', slipHtml(s, invited))}><Printer className="w-4 h-4" /> Print {invited.length} slips</button>}</div>}>
-        <Table head={['Name', 'Role', 'Email', 'Linked students', 'Status', 'Activation code', '']} empty="No portal accounts yet. Import students to create them.">
+      <Card action={<div className="flex flex-wrap gap-2"><div className="w-56"><SearchBox value={q} onChange={setQ} placeholder="Name or email" /></div><select className="input py-2 text-sm w-36" value={role} onChange={(e) => setRole(e.target.value as typeof role)} aria-label="Role"><option value="all">Students and parents</option><option value="student">Students</option><option value="parent">Parents</option></select>{invited.length > 0 && <button type="button" className="btn-secondary text-sm" onClick={() => printHtml('Sign-in instructions', slipHtml(s, invited))}><Printer className="w-4 h-4" /> Print {invited.length} sign-in sheets</button>}</div>}>
+        <Table head={['Name', 'Role', 'Email', 'Linked students', 'Status', '']} empty="No portal accounts yet. Import students to create them.">
           {list.map((a) => (
             <tr key={a.id}>
               <td className="font-medium">{a.name}</td><td>{a.role === 'parent' ? 'Parent' : 'Student'}</td><td className="text-xs">{a.email}</td>
               <td className="text-xs">{a.studentIds.map((id) => studentById(s, id)?.name).join(', ')}</td>
-              <td><Pill tone={a.status === 'active' ? 'success' : a.status === 'invited' ? 'warning' : 'muted'}>{a.status === 'invited' ? 'Not activated' : a.status}</Pill></td>
-              <td className="font-mono">{a.status === 'invited' ? a.activationCode : '—'}</td>
+              <td><Pill tone={a.status === 'active' ? 'success' : a.status === 'invited' ? 'warning' : 'muted'}>{a.status === 'invited' ? 'No password yet' : a.status}</Pill></td>
               <td className="whitespace-nowrap">
-                <button type="button" className="text-xs text-navy-700 hover:underline mr-3" onClick={() => { if (window.confirm(`Reset access for ${a.email}? They will need a new activation code and must choose a new password.`)) actions.resetAccess(a.id); }}><RotateCcw className="inline w-3 h-3" /> Reset access</button>
-                <button type="button" className="text-xs text-navy-700 hover:underline" onClick={() => actions.setAccountStatus(a.id, a.status === 'disabled' ? 'invited' : 'disabled')}>{a.status === 'disabled' ? 'Enable' : 'Disable'}</button>
+                <button type="button" className="text-xs text-navy-700 hover:underline mr-3" onClick={() => { if (window.confirm(`Reset the password for ${a.email}? They will choose a new one with “First time here? Create your password”.`)) actions.resetAccess(a.id); }}><RotateCcw className="inline w-3 h-3" /> Reset password</button>
+                <button type="button" className="text-xs text-navy-700 hover:underline" onClick={() => actions.setAccountStatus(a.id, a.status === 'disabled' ? 'active' : 'disabled')}>{a.status === 'disabled' ? 'Enable' : 'Disable'}</button>
               </td>
             </tr>
           ))}
