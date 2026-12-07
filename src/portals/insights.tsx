@@ -261,7 +261,7 @@ function AttendanceTab() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat label="Attendance rate" value={`${a.rate}%`} sub={`last ${a.days} school days`} />
+        <Stat label="Attendance rate" value={a.recordedDays ? `${a.rate}%` : '—'} sub={a.recordedDays ? `${a.recordedDays} of the last ${a.days} school days have registers` : 'No registers taken yet'} />
         <Stat label="Chronically absent" value={a.chronic.length} tone={a.chronic.length ? 'warning' : 'success'} sub="missed 10% of days or more" />
         <Stat label="Lowest day" value={worstDay?.day ?? '—'} sub={worstDay ? `${worstDay.rate}% attendance` : ''} />
         <Stat label="Late arrivals" value={a.counts.late} sub={`${a.counts.absent} absences`} />
@@ -280,7 +280,7 @@ function AttendanceTab() {
       <Card title="Chronically absent students" subtitle="Missed at least 10% of school days in the period shown. Contact the guardian early.">
         <Table head={['Student', 'Class', 'Days missed', 'Late', 'Attendance', 'Guardian']} empty="No student is chronically absent.">
           {a.chronic.slice(0, 100).map((c) => (
-            <tr key={c.student.id}><td className="font-medium">{c.student.name}</td><td>{className(c.student.grade, c.student.section)}</td><td>{c.absentDays} of {a.days}</td><td>{c.lateDays}</td><td><Pill tone={c.rate < 80 ? 'error' : 'warning'}>{c.rate}%</Pill></td><td className="text-xs">{c.student.guardianName}<br /><span className="text-navy-500">{c.student.guardianPhone}</span></td></tr>
+            <tr key={c.student.id}><td className="font-medium">{c.student.name}</td><td>{className(c.student.grade, c.student.section)}</td><td>{c.absentDays} of {c.recorded} recorded</td><td>{c.lateDays}</td><td><Pill tone={c.rate < 80 ? 'error' : 'warning'}>{c.rate}%</Pill></td><td className="text-xs">{c.student.guardianName}<br /><span className="text-navy-500">{c.student.guardianPhone}</span></td></tr>
           ))}
         </Table>
       </Card>

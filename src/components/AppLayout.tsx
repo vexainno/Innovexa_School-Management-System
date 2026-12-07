@@ -12,8 +12,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { ROLE_NAV, ROLE_TITLES } from '@/config/navigation';
 import { Avatar } from '@/components/ui';
-import { resetDemoData } from '@/services/demoDataService';
-import { actions, fmtDate, notificationsFor, periodNow, resetSchoolData, useSchool } from '@/store/store';
+import { actions, fmtDate, notificationsFor, periodNow, useSchool } from '@/store/store';
 import type { Role } from '@/types';
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
@@ -27,7 +26,7 @@ const ICONS: Record<string, typeof LayoutDashboard> = {
 };
 
 export function AppLayout({ currentPage, onNavigate, children }: { currentPage: string; onNavigate: (page: string) => void; children: ReactNode }) {
-  const { user, logout, switchDemoAccount } = useAuth();
+  const { user, logout } = useAuth();
   const school = useSchool();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -144,18 +143,7 @@ export function AppLayout({ currentPage, onNavigate, children }: { currentPage: 
                       <p className="text-sm font-medium text-navy-800">{user.name}</p>
                       <p className="text-xs text-navy-400">{user.email}</p>
                     </div>
-                    {import.meta.env.DEV && (
-                      <div className="px-3 py-3 border-b border-navy-100">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-navy-400 mb-2">Developer: switch workspace</p>
-                        <select aria-label="Switch workspace" value={user.role} onChange={(e) => { switchDemoAccount(e.target.value as Role); setUserMenuOpen(false); }} className="input text-xs py-2">
-                          {Object.entries(ROLE_TITLES).map(([role, title]) => <option key={role} value={role}>{title}</option>)}
-                        </select>
-                      </div>
-                    )}
                     <div className="p-2">
-                      {import.meta.env.DEV && (
-                        <button type="button" onClick={() => { if (window.confirm('Reset all demo school data in this browser?')) { resetDemoData(); resetSchoolData(); window.location.reload(); } }} className="w-full flex items-center gap-2 text-left px-3 py-2 rounded-lg text-sm text-navy-600 hover:bg-navy-50"><RefreshCw className="w-4 h-4" /> Reset demo data</button>
-                      )}
                       <button type="button" onClick={() => { logout(); setUserMenuOpen(false); }} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-error-600 hover:bg-error-50"><LogOut className="w-4 h-4" /> Sign Out</button>
                     </div>
                   </div>

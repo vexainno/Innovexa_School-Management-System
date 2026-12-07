@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Download, FileSpreadsheet, Send, Upload } from 'lucide-react';
 import {
-  actions, studentAttendance, attendanceSummary, className, fmtDate, GRADEBOOK_LABEL, roster, schoolDays, studentById, teacherTotal, useSchool,
+  actions, attendanceSummary, className, fmtDate, GRADEBOOK_LABEL, roster, schoolDays, studentById, teacherTotal, useSchool,
 } from '@/store/store';
 import type { MarkRow } from '@/store/types';
 import { downloadBlob, downloadCsv } from '@/store/files';
@@ -149,7 +149,7 @@ export function TeacherAttendance() {
   const [lastKey, setLastKey] = useState(key);
   if (key !== lastKey) { setLastKey(key); setEdits({}); setDone(''); }
   // One register: a day already recorded (by any teacher or the office) opens with that record.
-  const onRecord = (id: string): Mark => saved?.marks[id] ?? studentAttendance(id, date);
+  const onRecord = (id: string): Mark => saved?.marks[id] ?? 'present';
   const markOf = (id: string): Mark => edits[id] ?? onRecord(id);
   const changed = list.filter((k) => edits[k.id] && edits[k.id] !== onRecord(k.id)).length;
   const all = (m: Mark) => setEdits(Object.fromEntries(list.map((k) => [k.id, m])));
@@ -170,7 +170,7 @@ export function TeacherAttendance() {
       </Card>
       {done && <Notice tone="success">{done}</Notice>}
       {ready && (
-        <Card title={`Grade ${grade} · Section ${section} — ${fmtDate(date)}`} subtitle={saved ? `Taken ${new Date(saved.recordedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} by ${s.staff.find((x) => x.id === saved.recordedBy)?.name ?? 'a teacher'}. This is the record the Principal and parents see; saving updates it.` : 'Already on the school record for this day. This is what the Principal and parents see; change any student and save to update it.'}
+        <Card title={`Grade ${grade} · Section ${section} — ${fmtDate(date)}`} subtitle={saved ? `Taken ${new Date(saved.recordedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} by ${s.staff.find((x) => x.id === saved.recordedBy)?.name ?? 'a teacher'}. This is the record the Principal and parents see; saving updates it.` : 'Not taken yet for this day. Everyone starts as present; mark the exceptions and save. The Principal and parents see it as soon as it is saved.'}
           action={<div className="flex gap-2"><button type="button" className="btn-secondary text-xs" onClick={() => all('present')}>All present</button><button type="button" className="btn-secondary text-xs" onClick={() => all('absent')}>All absent</button></div>}>
           <div className="flex flex-wrap gap-2 mb-4">{counts.map((c) => <Pill key={c.id} tone={c.id === 'present' ? 'success' : c.id === 'absent' ? 'error' : c.id === 'late' ? 'warning' : 'navy'}>{c.label}: {c.n}</Pill>)}</div>
           <div className="space-y-2">

@@ -36,7 +36,6 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
   const [receipt, setReceipt] = useState('');
   const amount = Math.round((full ? a.balance : Math.min(Number(partial) || 0, a.balance)) * 100) / 100;
   const wallet = s.school.mobileMoney.find((w) => (method === 'mtn' ? w.provider === 'MTN Mobile Money' : w.provider === 'Orange Money'));
-  const demo = !paymentGateway.live;
 
   useEffect(() => {
     if (step !== 'phone') return;
@@ -54,7 +53,7 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
   const phoneOk = /^\+?[\d\s]{9,}$/.test(phone);
 
   const finish = (reference: string, m: 'card' | 'mobile') => {
-    const r = actions.recordPayment({ studentId, amount, method: m === 'card' ? (demo ? 'Card (demo)' : 'Card') : (demo ? 'Mobile money (demo)' : 'Mobile money'), reference, by: `${me.name} (online)` });
+    const r = actions.recordPayment({ studentId, amount, method: m === 'card' ? 'Card' : 'Mobile money', reference, by: `${me.name} (online)` });
     setReceipt(r);
     setCard({ name: '', number: '', expiry: '', cvv: '' });
     setStep('done');
@@ -99,7 +98,6 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
           <CheckCircle2 className="w-14 h-14 text-success-600 mx-auto" />
           <h2 className="text-xl font-bold text-navy-900 mt-3">Payment received by {s.school.name}</h2>
           <p className="text-sm text-navy-600 mt-1">{money(p?.amount ?? amount)} for {child.name}. Receipt <b>{receipt}</b>. New balance: <b>{money(feeAccount(s, studentId).balance)}</b>. The Finance Office has been notified.</p>
-          {demo && <p className="text-xs text-warning-700 mt-2">Demonstration mode — no money moved. Live payments start once the school's payment provider is connected.</p>}
           <div className="flex justify-center gap-2 mt-4">{p && <button type="button" className="btn-secondary" onClick={() => printReceipt(s, p)}><Printer className="w-4 h-4" /> Download receipt</button>}<button type="button" className="btn-primary" onClick={onBack}>Back to statement</button></div>
         </div>
       </Card>
@@ -120,7 +118,6 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
         </div>
       )}
       <div className="rounded-lg bg-navy-50 p-3 mt-4 text-xs text-navy-600 flex gap-2"><Lock className="w-4 h-4 shrink-0" /> Secured payment. The school never stores card numbers or PINs; only the card brand and last 4 digits appear on your receipt.</div>
-      {demo && <p className="text-[11px] text-warning-700 mt-2">Demonstration mode — no money is charged until the school's payment provider is connected.</p>}
     </Card>
   );
 
@@ -159,7 +156,6 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
               <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" /> I authorize {s.school.name} to charge {money(amount)} to this card for school fees.</label>
               {error && <Notice tone="error">{error}</Notice>}
               <button type="button" className="btn-primary w-full py-3" disabled={!cardOk || !agree || amount <= 0 || busy} onClick={payCard}>{busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Contacting your bank…</> : <><Lock className="w-4 h-4" /> Pay {money(amount)}</>}</button>
-              {demo && <p className="text-xs text-navy-400">Demo tip: use test card 4242 4242 4242 4242, any future expiry and any 3-digit CVV.</p>}
             </div>
           </Card>
         )}
@@ -171,7 +167,6 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
               <div className="flex-1 space-y-3">
                 <p className="text-sm text-navy-700">Your bank sent a one-time code by SMS to confirm this payment of <b>{money(amount)}</b> on {session.brand} •••• {session.last4}.</p>
                 <input className="input tracking-[0.5em] text-center text-lg max-w-xs" inputMode="numeric" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} aria-label="One-time code" />
-                {demo && <p className="text-xs text-navy-400">Demonstration mode: enter any 6 digits.</p>}
                 {error && <Notice tone="error">{error}</Notice>}
                 <div className="flex gap-2"><button type="button" className="btn-secondary" onClick={() => { setStep('details'); setOtp(''); }}>Cancel</button><button type="button" className="btn-primary" disabled={otp.length !== 6 || busy} onClick={confirmOtp}>{busy ? 'Confirming…' : 'Confirm payment'}</button></div>
               </div>
@@ -204,7 +199,7 @@ export function OnlinePayment({ studentId, onBack }: { studentId: string; onBack
                 <p className="text-navy-500">Waiting for approval… {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} · Request {requestId}</p>
                 <div className="flex flex-wrap gap-2">
                   {wallet?.dialCode && <a className="btn-secondary" href={`tel:${encodeURIComponent(wallet.dialCode)}`}><Phone className="w-4 h-4" /> Didn't get the prompt? Open my mobile money menu</a>}
-                  <button type="button" className="btn-primary" disabled={busy} onClick={checkMomo}>{busy ? 'Checking…' : demo ? 'Simulate approval on phone (demo)' : "I've approved it"}</button>
+                  <button type="button" className="btn-primary" disabled={busy} onClick={checkMomo}>{busy ? 'Checking…' : "I've approved it"}</button>
                   <button type="button" className="btn-ghost" onClick={() => setStep('details')}>Cancel</button>
                 </div>
                 {!wallet?.dialCode && <p className="text-xs text-navy-400">If no prompt arrives, open your mobile money menu on your phone and choose “Pay merchant” to {wallet?.number}.</p>}

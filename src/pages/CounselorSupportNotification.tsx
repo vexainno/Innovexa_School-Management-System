@@ -657,10 +657,9 @@ export function CounselorSupportNotifications() {
       </SectionCard>
 
       <p className="text-xs text-navy-400">
-        Frontend demonstration: notifications are saved in browser
-        storage for the future Student Portal inbox. No email, SMS
-        or push notification is sent. Student acknowledgement will
-        be available when the Student Portal is connected.
+        Delivered privately to the student's portal inbox, where they
+        can read and reply. Email and SMS alerts start once the
+        school's messaging service is connected.
       </p>
       <SectionCard title={`Delivered privately (${privateSent.length})`}>
         {privateSent.length === 0 ? (

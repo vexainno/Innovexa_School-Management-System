@@ -5,7 +5,7 @@
  */
 import type { SchoolState, SchoolStudent } from '@/store/types';
 import { feeAccount, schoolDays, studentAttendance } from '@/store/store';
-import { todayISO } from '@/store/seed';
+import { todayISO } from '@/store/defaults';
 
 export type FeatureKey =
   | 'att_rate_20' | 'att_trend' | 'late_rate_20' | 'avg_so_far' | 'subjects_below_pass' | 'missing_work_rate'
@@ -55,12 +55,15 @@ export function featureContext(s: SchoolState, today = todayISO()): FeatureConte
 
 export function studentFeatures(s: SchoolState, st: SchoolStudent, ctx: FeatureContext): FeatureVector {
   // Attendance: days20[0] is the most recent school day.
+  // Only days with a register count; with no registers yet these are unknown (null), not zero.
   const marks = ctx.days20.map((d) => studentAttendance(st.id, d));
-  const attended = (m: string) => m === 'present' || m === 'late';
-  const rate = (xs: string[]) => xs.filter(attended).length / Math.max(1, xs.length);
+  const attended = (m: string | null) => m === 'present' || m === 'late';
+  const known = (xs: (string | null)[]) => xs.filter((x): x is string => x != null);
+  const rate = (xs: (string | null)[]) => (known(xs).length ? known(xs).filter(attended).length / known(xs).length : null);
   const att_rate_20 = rate(marks);
-  const att_trend = rate(marks.slice(0, 10)) - rate(marks.slice(10, 20));
-  const late_rate_20 = marks.filter((m) => m === 'late').length / marks.length;
+  const recent = rate(marks.slice(0, 10)); const before = rate(marks.slice(10, 20));
+  const att_trend = recent != null && before != null ? recent - before : null;
+  const late_rate_20 = known(marks).length ? known(marks).filter((m) => m === 'late').length / known(marks).length : null;
 
   // Marks recorded so far (drafts are the teacher's private work and are excluded).
   const subjects = s.gradebooks

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Role, User } from '@/types';
-import { buildFreshSchool, buildSeed, feeTotal, roomFor, SEED_VERSION, teacherTotal, todayISO } from './seed';
+import { buildEmptySchool, roomFor, STORAGE_VERSION, teacherTotal, todayISO } from './defaults';
 import type {
   AnalyticsSettings, CashDeposit, ClassRegister, Reconciliation, CounselingAppointment, CounselingSlot, CounselingSummary, Delegation, LearningMaterial, Payment, RiskReview, Question, Submission, Task,
   Account, DayBlock, MobileMoneyWallet, WeekDay,
@@ -8,21 +8,34 @@ import type {
   MarkRow, ReportTemplate, SchoolState, SchoolStudent, StaffAttendance, Substitution,
 } from './types';
 
-/** A real school deployment starts empty: set VITE_START_FRESH=true (and VITE_SCHOOL_NAME) at build time. */
-export const FRESH = import.meta.env.VITE_START_FRESH === 'true';
+/** The school's name for a new deployment (set VITE_SCHOOL_NAME at build time). */
 const SCHOOL_NAME = (import.meta.env.VITE_SCHOOL_NAME as string | undefined) || 'Your School';
-const KEY = FRESH ? 'innosysedu.live.v1' : 'innosysedu.school.v3';
-const initial = () => (FRESH ? buildFreshSchool(SCHOOL_NAME) : buildSeed());
+const KEY = 'innosysedu.school';
+const initial = () => buildEmptySchool(SCHOOL_NAME);
+
+/**
+ * Builds before this one kept demonstration schools, sessions and test data under other keys.
+ * On first load of this build every one of them is removed, so everyone is signed out and the
+ * school starts empty. Runs once per browser (and again whenever STORAGE_VERSION changes).
+ */
+function clearOlderBuilds() {
+  const marker = 'innosysedu.storage';
+  if (localStorage.getItem(marker) === String(STORAGE_VERSION)) return;
+  for (const k of Object.keys(localStorage)) if (k.startsWith('innosysedu.')) localStorage.removeItem(k);
+  for (const k of Object.keys(sessionStorage)) if (k.startsWith('innosysedu.')) sessionStorage.removeItem(k);
+  localStorage.setItem(marker, String(STORAGE_VERSION));
+}
 
 function load(): SchoolState {
   try {
+    clearOlderBuilds();
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as SchoolState;
-      if (FRESH || parsed.version === SEED_VERSION) return parsed;
+      if (parsed.version === STORAGE_VERSION) return parsed;
     }
   } catch {
-    /* corrupted or unavailable storage: fall back to the seed */
+    /* storage unavailable: start empty in memory */
   }
   return initial();
 }
@@ -247,11 +260,6 @@ export function validateSection(s: SchoolState, grade: number, section: string) 
 /* ------------------------------ attendance ------------------------------ */
 
 export type AttStatus = 'present' | 'absent' | 'late' | 'excused';
-const hash = (str: string) => {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
-  return (h >>> 0) % 1000;
-};
 /** The period the school is in today: the one set by the Academic Officer, else the marking period containing today. */
 export function periodNow(s: SchoolState, today = todayISO()): string | null {
   if (s.school.currentPeriod) return s.school.currentPeriod;
@@ -266,15 +274,10 @@ export function resultsPeriod(s: SchoolState, today = todayISO()): string | null
   return ended[0]?.name ?? periodNow(s, today);
 }
 
-export function studentAttendance(studentId: string, date: string): AttStatus {
+/** What the class register says for a student on a day, or null when no register was taken. */
+export function studentAttendance(studentId: string, date: string): AttStatus | null {
   const reg = state.classRegisters?.find((r) => r.date === date && r.marks[studentId]);
-  if (reg) return reg.marks[studentId];
-  const h = hash(`${studentId}|${date}`);
-  const chronic = hash(studentId) < 60;
-  if (h < (chronic ? 140 : 45)) return 'absent';
-  if (h < (chronic ? 220 : 95)) return 'late';
-  if (h < (chronic ? 240 : 115)) return 'excused';
-  return 'present';
+  return reg ? reg.marks[studentId] : null;
 }
 export function schoolDays(n: number, from = todayISO()): string[] {
   const out: string[] = [];
@@ -287,11 +290,12 @@ export function schoolDays(n: number, from = todayISO()): string[] {
   return out;
 }
 export const lastSchoolDay = () => schoolDays(1)[0];
+/** Attendance over recorded days only: days without a register count as "not recorded", never as absent. */
 export function attendanceSummary(ids: string[], dates: string[]) {
-  const c = { present: 0, absent: 0, late: 0, excused: 0 };
-  for (const id of ids) for (const d of dates) c[studentAttendance(id, d)]++;
-  const total = ids.length * dates.length || 1;
-  return { ...c, rate: Math.round(((c.present + c.late) / total) * 1000) / 10 };
+  const c = { present: 0, absent: 0, late: 0, excused: 0, notRecorded: 0 };
+  for (const id of ids) for (const d of dates) { const m = studentAttendance(id, d); if (m) c[m]++; else c.notRecorded++; }
+  const recorded = c.present + c.absent + c.late + c.excused;
+  return { ...c, recorded, rate: recorded ? Math.round(((c.present + c.late) / recorded) * 1000) / 10 : 0 };
 }
 
 /* ------------------------------ finance ------------------------------ */
@@ -299,7 +303,7 @@ export function attendanceSummary(ids: string[], dates: string[]) {
 export function feeAccount(s: SchoolState, studentId: string) {
   const st = studentById(s, studentId);
   const structure = s.feeStructures.find((f) => st && st.grade >= f.gradeFrom && st.grade <= f.gradeTo);
-  const charged = structure ? structure.items.reduce((a, b) => a + b.amount, 0) : st ? feeTotal(st.grade) : 0;
+  const charged = structure ? structure.items.reduce((a, b) => a + b.amount, 0) : 0;
   const concessions = s.concessions.filter((c) => c.studentId === studentId).reduce((a, b) => a + b.amount, 0);
   const payments = s.payments.filter((p) => p.studentId === studentId);
   const paid = payments.reduce((a, b) => a + b.amount, 0);
@@ -374,7 +378,7 @@ function notificationsForAll(s: SchoolState, user: User): AppNotification[] {
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
-export const studentIdForUser = (user: User) => user.linkedStudentIds?.[0] ?? (user.role === 'student' && user.id === 'u11' ? 's1' : '');
+export const studentIdForUser = (user: User) => user.linkedStudentIds?.[0] ?? '';
 
 /** The school day: lesson blocks are numbered 1..n and timetable slots refer to that number. */
 export const lessonBlocks = (s: SchoolState) => s.schedule.blocks.filter((b) => b.kind === 'lesson');
@@ -647,7 +651,7 @@ export const actions = {
       d.payments.push({ id: uid('pay'), receiptNo, studentId: input.studentId, amount: input.amount, method: input.method, reference: input.reference || '—', date: todayISO(), recordedBy: input.by });
       const st = d.students.find((x) => x.id === input.studentId);
       notify(d, { title: `Payment received — ${money(input.amount)}`, body: `${st?.name ?? 'Student'}: receipt ${receiptNo} is available to download.`, link: 'payment-history', toStudentIds: [input.studentId] });
-      if (/Card|online/i.test(input.method + input.by)) notify(d, { title: `Online payment — ${st?.name ?? ''}`, body: `${money(input.amount)} demo card payment. Receipt ${receiptNo}.`, link: 'payment-history', toRoles: ['finance'] });
+      if (/Card|online/i.test(input.method + input.by)) notify(d, { title: `Online payment — ${st?.name ?? ''}`, body: `${money(input.amount)} paid online (${input.method}). Receipt ${receiptNo}.`, link: 'payment-history', toRoles: ['finance'] });
     });
     return receiptNo;
   },
@@ -783,9 +787,6 @@ export const actions = {
   setAccountPassword(accountId: string, passwordHash: string, salt: string) {
     update((d) => { const a = d.accounts.find((x) => x.id === accountId); if (a) { a.passwordHash = passwordHash; a.salt = salt; } });
   },
-  setDemoPassword(email: string, hash: string, salt: string) {
-    update((d) => { d.demoPasswords = { ...d.demoPasswords, [email.toLowerCase()]: { hash, salt } }; });
-  },
 
   /* Analytics */
   setAnalyticsSettings(patch: Partial<AnalyticsSettings>, byName: string) {
@@ -814,7 +815,7 @@ export const actions = {
       d.classRegisters ??= [];
       const i = d.classRegisters.findIndex((x) => x.date === r.date && x.grade === r.grade && x.section === r.section);
       // What was on record before this save (an earlier register, or the school's record for the day).
-      const before = (id: string) => (i >= 0 ? d.classRegisters?.[i].marks[id] : undefined) ?? studentAttendance(id, r.date);
+      const before = (id: string) => (i >= 0 ? d.classRegisters?.[i].marks[id] : undefined) ?? null;
       const rec: ClassRegister = { ...r, id: i >= 0 ? d.classRegisters[i].id : uid('reg'), recordedAt: now() };
       if (i >= 0) d.classRegisters[i] = rec; else d.classRegisters.push(rec);
       const absent = Object.entries(r.marks).filter(([, v]) => v === 'absent').map(([k]) => k);
@@ -1087,6 +1088,13 @@ export const actions = {
       notify(d, { title: `${rows.length} students imported`, body: `Fee accounts were created automatically from the fee structure.`, toRoles: ['finance'], link: 'student-accounts' });
     });
     return created;
+  },
+  /** Developer test accounts appear in the staff list so they can be given classes while testing. */
+  ensureStaffRecord(x: { id: string; name: string; email: string; role: Role; position: string }) {
+    if (state.staff.some((s) => s.id === x.id)) return;
+    update((d) => {
+      d.staff.push({ id: x.id, staffNo: `TEST-${x.role.toUpperCase().replace('_', '')}`, name: x.name, role: x.role === 'teacher' ? 'teacher' : 'administration', position: x.position, phone: '', email: x.email, subjects: [], monthlySalary: 0, joined: todayISO() });
+    });
   },
   createStaff(input: { name: string; email: string; role: Role; position: string; subjects: string[]; phone: string }, by: string): Account {
     let out: Account | undefined;

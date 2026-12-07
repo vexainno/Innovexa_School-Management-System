@@ -153,17 +153,18 @@ export function StudentAttendanceCalendar() {
   const studentId = user ? studentIdForUser(user) : undefined;
   const student = school.students.find((item) => item.id === studentId && item.status === 'active');
 
-  // Days a teacher took the register show exactly what was recorded; earlier days come from the school's records.
   const myAttendance = useMemo<AttendanceItem[]>(() => {
     if (!student) return [];
-    return schoolDays(130).map((date) => {
+    // Only days on which a register was taken appear.
+    return schoolDays(130).flatMap((date) => {
       const reg = school.classRegisters?.find((r) => r.date === date && r.marks[student.id]);
-      return {
+      const status = studentAttendance(student.id, date);
+      if (!reg || !status) return [];
+      return [{
         id: `${student.id}-${date}`, studentId: student.id, studentName: student.name,
-        className: className(student.grade, student.section), date,
-        status: studentAttendance(student.id, date),
-        sponsorName: reg ? school.staff.find((x) => x.id === reg.recordedBy)?.name : undefined,
-      };
+        className: className(student.grade, student.section), date, status,
+        sponsorName: school.staff.find((x) => x.id === reg.recordedBy)?.name,
+      }];
     });
   }, [school, student]);
 

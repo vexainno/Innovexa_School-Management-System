@@ -353,7 +353,7 @@ export function AttendanceReports({ param }: PageProps) {
                   return (
                     <tr key={x.id}>
                       <td className="font-medium">{x.name}</td><td className="font-mono text-xs">{x.studentNo}</td>
-                      <td><Pill tone={st === 'present' ? 'success' : st === 'absent' ? 'error' : st === 'late' ? 'warning' : 'navy'}>{st}</Pill></td>
+                      <td>{st ? <Pill tone={st === 'present' ? 'success' : st === 'absent' ? 'error' : st === 'late' ? 'warning' : 'navy'}>{st}</Pill> : <span className="text-xs text-navy-400">Not recorded</span>}</td>
                       <td>{sum.present}</td><td>{sum.absent}</td><td>{sum.late}</td><td>{sum.rate}%</td>
                       <td><button type="button" className="text-sm text-navy-700 hover:underline" onClick={() => setOpen(x.id)}>Record</button></td>
                     </tr>

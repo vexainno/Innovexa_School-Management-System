@@ -77,7 +77,7 @@ function PaymentSettings() {
         </div>
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-navy-900">Online card and mobile money processing</h3>
-          <div className="rounded-lg bg-navy-50 p-3 text-sm"><p>Provider: <b>{s.school.paymentProvider.name}</b></p><p className="mt-1">{s.school.paymentProvider.connected ? <Pill tone="success">Live — payments settle to the school</Pill> : <Pill tone="warning">Demonstration mode</Pill>}</p></div>
+          <div className="rounded-lg bg-navy-50 p-3 text-sm"><p>Provider: <b>{s.school.paymentProvider.name}</b></p><p className="mt-1">{s.school.paymentProvider.connected ? <Pill tone="success">Live — payments settle to the school</Pill> : <Pill tone="warning">Not connected — parents pay at the bank or the Finance Office</Pill>}</p></div>
           <p className="text-xs text-navy-500">To receive real card and mobile money payments, the school needs a merchant account with a licensed provider (for example Flutterwave, MTN MoMo or Orange Money merchant services). Innovexa connects it securely on the server; card details never pass through the school.</p>
         </div>
       </div>
@@ -263,7 +263,7 @@ export function Concessions() {
   const s = useSchool();
   const me = useMe();
   const [q, setQ] = useState('');
-  const [form, setForm] = useState({ studentId: '', kind: 'Scholarship' as 'Scholarship' | 'Discount' | 'Waiver', amount: '', reason: '', approvedBy: 'Dr. Edward Karpeh' });
+  const [form, setForm] = useState({ studentId: '', kind: 'Scholarship' as 'Scholarship' | 'Discount' | 'Waiver', amount: '', reason: '', approvedBy: s.staff.find((x) => x.position === 'Principal')?.name ?? '' });
   const hits = q.length > 1 ? activeStudents(s).filter((x) => `${x.name} ${x.studentNo}`.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : [];
   return (
     <div className="space-y-6 animate-fade-in">

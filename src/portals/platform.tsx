@@ -23,9 +23,9 @@ export function PlatformOverview({ onNavigate }: PageProps) {
         <Stat label="School deployments" value={s.tenants.length} sub={`${s.tenants.filter((t) => t.status === 'active').length} active · ${s.tenants.filter((t) => t.status === 'onboarding').length} onboarding`} icon={<Building2 className="w-5 h-5" />} onClick={() => onNavigate('schools')} />
         <Stat label="Students on platform" value={s.tenants.reduce((a, t) => a + t.students, 0)} icon={<Users className="w-5 h-5" />} onClick={() => onNavigate('analytics')} />
         <Stat label="Open support tickets" value={s.tickets.filter((t) => t.status !== 'resolved').length} icon={<LifeBuoy className="w-5 h-5" />} tone="warning" onClick={() => onNavigate('support')} />
-        <Stat label="System health" value="Operational" sub="All services up · 99.95% uptime (30d)" icon={<Activity className="w-5 h-5" />} tone="success" onClick={() => onNavigate('monitoring')} />
+        <Stat label="System health" value={<span className="text-base">Backend not connected</span>} sub="Data is kept in this browser until the backend is live" icon={<Activity className="w-5 h-5" />} tone="warning" onClick={() => onNavigate('monitoring')} />
         <Stat label="Storage used" value={`${storage.toFixed(1)} GB`} icon={<HardDrive className="w-5 h-5" />} onClick={() => onNavigate('storage')} />
-        <Stat label="Last backup" value={<span className="text-base">{fmtDate(s.backups[0]?.at)}</span>} sub={`${s.backups[0]?.sizeGb} GB · ${s.backups[0]?.status}`} icon={<Database className="w-5 h-5" />} onClick={() => onNavigate('backups')} />
+        <Stat label="Last backup" value={<span className="text-base">{s.backups[0] ? fmtDate(s.backups[0].at) : 'None yet'}</span>} sub={s.backups[0] ? `${s.backups[0].sizeGb} GB · ${s.backups[0].status}` : 'Backups start with the backend'} icon={<Database className="w-5 h-5" />} onClick={() => onNavigate('backups')} />
         <Stat label="Annual recurring revenue" value={money(s.tenants.filter((t) => t.status !== 'suspended').reduce((a, t) => a + PLAN[t.plan].price, 0))} tone="accent" onClick={() => onNavigate('subscriptions')} />
         <Stat label="Renewals due (60 days)" value={s.tenants.filter((t) => new Date(t.renewal).getTime() - Date.now() < 60 * 86400000).length} tone="error" onClick={() => onNavigate('subscriptions')} />
       </div>
@@ -154,17 +154,12 @@ function StaffAccounts() {
 
 export function PlatformUsers() {
   const s = useSchool();
-  const staff = [
-    { name: 'Mr. Daniel Cooper', email: 'admin@innosys.edu', role: 'Platform Super Admin', mfa: true, last: 'Today' },
-    { name: 'Ms. Aisha Kamara', email: 'support@innovexa.tech', role: 'Support Engineer', mfa: true, last: 'Yesterday' },
-    { name: 'Mr. Kofi Mensah', email: 'devops@innovexa.tech', role: 'Infrastructure Engineer', mfa: true, last: '2 days ago' },
-    { name: 'Mrs. Ruth Doe', email: 'onboarding@innovexa.tech', role: 'Onboarding Specialist', mfa: false, last: '5 days ago' },
-  ];
+  const admins = s.accounts.filter((a) => a.role === 'super_admin');
   return (
     <div className="space-y-6 animate-fade-in">
       <Header title="Platform Users" subtitle="Innovexa staff accounts, each school's administrator, and the school staff logins Innovexa creates." />
       <StaffAccounts />
-      <Card title="Innovexa staff"><Table head={['Name', 'Email', 'Role', 'MFA', 'Last active']}>{staff.map((u) => <tr key={u.email}><td className="font-medium">{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.mfa ? <Pill tone="success">On</Pill> : <Pill tone="error">Off</Pill>}</td><td>{u.last}</td></tr>)}</Table></Card>
+      <Card title="Platform administrators"><Table head={['Name', 'Email', 'Status', 'Created']} empty="No platform administrator has been set up yet.">{admins.map((u) => <tr key={u.id}><td className="font-medium">{u.name}</td><td>{u.email}</td><td><Pill tone={u.status === 'active' ? 'success' : 'warning'}>{u.status}</Pill></td><td className="text-xs">{fmtDate(u.createdAt)}</td></tr>)}</Table></Card>
       <Card title="School administrators"><Table head={['School', 'Administrator', 'Status']}>{s.tenants.map((t) => <tr key={t.id}><td>{t.name}</td><td>{t.admin}</td><td><Pill tone={statusTone(t.status)}>{t.status}</Pill></td></tr>)}</Table></Card>
     </div>
   );
@@ -201,12 +196,27 @@ export function PlatformAnalytics() {
 }
 
 export function SystemMonitoring() {
-  const services = [['Web application', 'Operational', '120 ms'], ['API', 'Operational', '85 ms'], ['Database', 'Operational', '12 ms'], ['Authentication', 'Operational', '64 ms'], ['File storage', 'Operational', '140 ms'], ['Email notifications', 'Degraded', '2.1 s'], ['Payment gateway', 'Not connected', '—']];
+  const s = useSchool();
+  // Only what can be measured from here is shown; server metrics appear once the backend is connected.
+  const bytes = (() => { try { return Object.keys(localStorage).filter((k) => k.startsWith('innosysedu.')).reduce((a, k) => a + (localStorage.getItem(k)?.length ?? 0) * 2, 0); } catch { return 0; } })();
+  const services: [string, string, string][] = [
+    ['Web application', 'Running', 'Served to this browser'],
+    ['Database and API', 'Not connected', 'Records are kept in this browser until the backend is live'],
+    ['Authentication', 'Local', 'Passwords are hashed in this browser; moves to the backend at launch'],
+    ['File storage', 'Local', 'Uploaded files are kept in this browser'],
+    ['Email and SMS', 'Not connected', 'In-app notifications only'],
+    ['Payment provider', s.school.paymentProvider.connected ? 'Connected' : 'Not connected', s.school.paymentProvider.connected ? s.school.paymentProvider.name : 'Parents pay at the bank or the Finance Office'],
+  ];
+  const records = s.students.length + s.staff.length + s.payments.length + s.gradebooks.length + s.incidents.length + (s.classRegisters?.length ?? 0);
   return (
     <div className="space-y-6 animate-fade-in">
-      <Header title="System Monitoring" />
-      <Card><Table head={['Service', 'Status', 'Response time']}>{services.map(([n, st, r]) => <tr key={n}><td className="font-medium">{n}</td><td><Pill tone={st === 'Operational' ? 'success' : st === 'Degraded' ? 'warning' : 'muted'}>{st}</Pill></td><td>{r}</td></tr>)}</Table></Card>
-      <Card title="Recent incidents"><ul className="text-sm space-y-2"><li><b>Email notifications degraded</b> — provider delays in West Africa region; queued messages are retried automatically.</li><li className="text-navy-500">No other incidents in the last 30 days.</li></ul></Card>
+      <Header title="System Monitoring" subtitle="Live server monitoring (uptime, response times, incidents) starts when the backend is connected." />
+      <div className="grid sm:grid-cols-3 gap-4">
+        <Stat label="Data in this browser" value={`${(bytes / 1_000_000).toFixed(2)} MB`} sub="Browsers allow about 5 MB" tone={bytes > 4_000_000 ? 'warning' : 'navy'} />
+        <Stat label="Records" value={records} sub="students, staff, payments, gradebooks, incidents, registers" />
+        <Stat label="Accounts" value={s.accounts.length} sub={`${s.accounts.filter((a) => a.status === 'active').length} active`} />
+      </div>
+      <Card><Table head={['Service', 'Status', 'Detail']}>{services.map(([n, st, r]) => <tr key={n}><td className="font-medium">{n}</td><td><Pill tone={st === 'Running' || st === 'Connected' ? 'success' : st === 'Local' ? 'navy' : 'muted'}>{st}</Pill></td><td className="text-sm text-navy-600">{r}</td></tr>)}</Table></Card>
     </div>
   );
 }

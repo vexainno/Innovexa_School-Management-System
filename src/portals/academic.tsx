@@ -4,7 +4,7 @@ import {
   Printer, Send, Users,
 } from 'lucide-react';
 import { BATCH_LABEL, CATEGORY_LABEL, GRADEBOOK_LABEL, actions, activeStudents, allSections, attendanceSummary, batchStage, blockTime, categoryFor, className, fmtDate, gradesOf, letterFor, notificationsFor, periodNow, resultsPeriod, roster, schoolDays, schoolPerformance, sectionsOf, staffName, studentAverage, studentById, subjectTotals, teachers, useSchool, validateSection } from '@/store/store';
-import { subjectsForGrade } from '@/store/seed';
+import { subjectsForGrade } from '@/store/defaults';
 import type { GradingConfig, ReportBatch, ReportTemplate } from '@/store/types';
 import { downloadCsv, printHtml, tableHtml } from '@/store/files';
 import {

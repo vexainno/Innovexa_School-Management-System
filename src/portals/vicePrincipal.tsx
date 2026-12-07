@@ -73,7 +73,7 @@ export function VPOverview({ onNavigate }: PageProps) {
       <Header title={greeting(me.name)} subtitle={`${s.school.name} · ${fmtDate(date)}`} action={<><button type="button" className="btn-secondary" onClick={() => onNavigate('class-schedules')}>Build weekly class schedule</button><button type="button" className="btn-primary" onClick={() => onNavigate('calendar')}><CalendarDays className="w-4 h-4" /> Manage school calendar</button></>} />
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Stat label="Total Teachers" value={ts.length} icon={<Users className="w-5 h-5" />} onClick={() => onNavigate('teacher-attendance')} />
-        <Stat label="Present Today" value={`${Math.round((present / ts.length) * 100)}%`} sub={`${present} of ${ts.length} teachers reported`} icon={<UserCheck className="w-5 h-5" />} tone="success" onClick={() => onNavigate('teacher-attendance')} />
+        <Stat label="Present Today" value={ts.length ? `${Math.round((present / ts.length) * 100)}%` : '—'} sub={ts.length ? `${present} of ${ts.length} teachers reported` : 'No teachers added yet'} icon={<UserCheck className="w-5 h-5" />} tone="success" onClick={() => onNavigate('teacher-attendance')} />
         <Stat label="On Leave" value={onLeave} sub={`${ts.filter((t) => status(t.id) === 'absent').length} absent without leave`} icon={<UserX className="w-5 h-5" />} tone="warning" onClick={() => onNavigate('teacher-attendance')} />
         <Stat label="Upcoming Meetings Scheduled" value={meetings.length} sub={meetings[0] ? `Next: ${meetings[0].title}, ${fmtDate(meetings[0].date)}` : undefined} icon={<CalendarPlus className="w-5 h-5" />} tone="accent" onClick={() => onNavigate('daily-activities')} />
       </div>

@@ -376,7 +376,7 @@ export interface Payment {
   receiptNo: string;
   studentId: string;
   amount: number;
-  method: 'Cash' | 'Bank deposit' | 'Mobile money' | 'Card' | 'Card (demo)' | 'Mobile money (demo)';
+  method: 'Cash' | 'Bank deposit' | 'Mobile money' | 'Card';
   reference: string;
   date: string;
   recordedBy: string;
@@ -736,8 +736,6 @@ export interface SchoolState {
   appointments?: CounselingAppointment[];
   /** Per-user notification choices: links (pages) the user chose not to be notified about. */
   userPrefs?: Record<string, { muted: string[] }>;
-  /** Demo builds only: password changes for the demonstration accounts. */
-  demoPasswords?: Record<string, { hash: string; salt: string }>;
   riskReviews?: RiskReview[];
   reportTemplateFile?: { name: string; size: number; uploadedAt: string; active: boolean };
   students: SchoolStudent[];

@@ -114,7 +114,8 @@ export function BulkImport({ onDone }: { onDone: () => void }) {
   const template = async () => {
     const { default: writeXlsxFile } = await import('write-excel-file/browser');
     const h = (value: string) => ({ value, fontWeight: 'bold' as const, backgroundColor: REQUIRED.includes(value) ? '#FDE68A' : '#DAE4F4' });
-    const data = [COLUMNS.map((c) => h(c)), EXAMPLE.map((v) => ({ value: v })), EXAMPLE2.map((v) => ({ value: v }))];
+    // Headings only, so no example row can ever be imported by mistake. The example is shown on screen.
+    const data = [COLUMNS.map((c) => h(c))];
     const blob = await writeXlsxFile(data as never, { columns: COLUMNS.map(() => ({ width: 22 })) } as never).toBlob();
     downloadBlob(blob, `${s.school.name.replace(/\s/g, '_')}_student_import_template.xlsx`);
   };
@@ -167,6 +168,14 @@ export function BulkImport({ onDone }: { onDone: () => void }) {
           <button type="button" className="btn-secondary" onClick={template}><FileSpreadsheet className="w-4 h-4" /> Download Excel template</button>
           <span className="text-xs text-navy-500">Yellow columns are required. Fill “Existing Student ID” and “Year Entered” for returning students so their records keep the same ID.</span>
         </div>
+        <details className="mt-4">
+          <summary className="text-sm font-medium text-navy-700 cursor-pointer">See how two filled-in rows look (a new and a returning student)</summary>
+          <div className="mt-3 overflow-x-auto">
+            <table className="text-xs border border-navy-100"><thead><tr>{COLUMNS.map((c) => <th key={c} className="px-2 py-1 bg-navy-50 text-left whitespace-nowrap">{c}</th>)}</tr></thead>
+              <tbody>{[EXAMPLE, EXAMPLE2].map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className="px-2 py-1 border-t border-navy-100 whitespace-nowrap text-navy-600">{v || '—'}</td>)}</tr>)}</tbody></table>
+            <p className="text-xs text-navy-400 mt-1">Examples only — they are not in the template file.</p>
+          </div>
+        </details>
       </Card>
       <Card title="2. Upload the completed file">
         <label className="flex flex-col items-center justify-center gap-2 p-8 border-2 border-dashed border-navy-200 rounded-xl hover:bg-navy-50 cursor-pointer">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, CalendarCheck, Copy, Eraser, Plus, Send, Trash2 } from 'lucide-react';
 import { actions, allSections, blockTime, className, fmtDate, lessonBlocks, staffName, teachers, useSchool } from '@/store/store';
-import { roomFor, subjectsForGrade } from '@/store/seed';
+import { roomFor, subjectsForGrade } from '@/store/defaults';
 import type { DayBlock, WeekDay } from '@/store/types';
 import { Card, ClassSectionPicker, Dialog, Field, Header, Notice, Pill, Stat, Table, Tabs } from '@/components/kit';
 import { useMe } from './shared';

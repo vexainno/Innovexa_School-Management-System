@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, FileSpreadsheet, KeyRound } from 'lucide-react';
-import { mockAuthService } from '@/services/authService';
+import { authService } from '@/services/authService';
 import type { User } from '@/types';
 import type { Gradebook } from '@/store/types';
 import {
@@ -112,13 +112,13 @@ export function StudentProfileDialog({ studentId, onClose, showFees = true }: { 
 
 export function AttendanceHistory({ studentId }: { studentId: string }) {
   const days = schoolDays(20);
-  const tone: Record<string, string> = { present: 'bg-success-500', late: 'bg-warning-500', absent: 'bg-error-500', excused: 'bg-navy-300' };
+  const tone: Record<string, string> = { present: 'bg-success-500', late: 'bg-warning-500', absent: 'bg-error-500', excused: 'bg-navy-300', 'not recorded': 'bg-navy-100' };
   return (
     <div>
       <div className="flex flex-wrap gap-1.5">
         {days.slice().reverse().map((d) => {
-          const s = studentAttendance(studentId, d);
-          return <span key={d} title={`${fmtDate(d)}: ${s}`} className={`w-7 h-7 rounded-md ${tone[s]} text-[10px] text-white flex items-center justify-center`}>{new Date(`${d}T12:00:00`).getDate()}</span>;
+          const s = studentAttendance(studentId, d) ?? 'not recorded';
+          return <span key={d} title={`${fmtDate(d)}: ${s}`} className={`w-7 h-7 rounded-md ${tone[s]} text-[10px] ${s === 'not recorded' ? 'text-navy-400' : 'text-white'} flex items-center justify-center`}>{new Date(`${d}T12:00:00`).getDate()}</span>;
         })}
       </div>
       <div className="flex flex-wrap gap-3 mt-2 text-xs text-navy-500">{Object.entries(tone).map(([k, c]) => <span key={k} className="inline-flex items-center gap-1"><span className={`w-2.5 h-2.5 rounded-sm ${c}`} />{k}</span>)}</div>
@@ -138,7 +138,7 @@ export function ChangePasswordCard({ user }: { user: User }) {
   const submit = async () => {
     if (next !== again) { setMsg({ tone: 'error', text: 'The new passwords do not match.' }); return; }
     setBusy(true);
-    const r = await mockAuthService.changePassword(user, cur, next);
+    const r = await authService.changePassword(user, cur, next);
     setBusy(false);
     if (r.ok) { reset(); setOpen(false); setMsg({ tone: 'success', text: 'Password changed. Use the new password next time you sign in.' }); }
     else setMsg({ tone: 'error', text: r.error ?? 'Could not change the password.' });

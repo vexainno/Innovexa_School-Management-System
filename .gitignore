@@ -27,3 +27,9 @@ dist-ssr
 __pycache__/
 .pytest_cache/
 data-science/tests/.seed.sql
+
+# private developer credentials
+TEST-ACCOUNTS.private.md
+.env
+.env.*
+!.env.example

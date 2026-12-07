@@ -1,52 +1,77 @@
 # InnosysEdu — School Management Platform (Frontend)
 
-Frontend for Innosys Academy's school management platform, built by Innovexa TechHub for Liberian schools.
+School management platform for Liberian schools, built by Innovexa TechHub.
 React 18 · TypeScript · Vite · Tailwind CSS · Lucide icons.
 
-This repository is **frontend only**. All school records are realistic sample data held in one shared
-in-browser data store, so every workspace shows the same numbers and the workflows can be demonstrated end to end.
-No real payments, emails or SMS are sent.
+This is the **production frontend**. Every deployment starts **empty**: no sample school, no sample people,
+no demonstration accounts. A school's own staff enter everything. Until the backend is connected, records are
+kept in the browser (see *Known limitations*). No payments, emails or SMS are sent yet.
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run test-accounts   # once: creates your private developer test accounts (see below)
+npm run dev             # http://localhost:5173
 npm run typecheck
 npm run lint
-npm run build      # production build in dist/
-npm run preview    # serve the production build
+npm test                # analytics parity tests
+npm run build           # build in dist/ (includes your test accounts from .env.local)
+npm run build:school    # a school's production build: test accounts always excluded
+npm run preview         # serve the production build
 ```
 
 `dist/` is a static site and can be hosted anywhere (Vercel, Netlify, Cloudflare Pages, S3). Routing uses
 `#/page` URLs, so no server rewrite rules are needed.
 
-## Demo build vs. a real school
+## Build settings
 
-The same codebase runs in two modes, chosen at build time (see `.env.example`):
+All settings are read at build time (see `.env.example`). None are needed for a school's production build
+except the school name.
 
-| | Demo (default) | Real school |
+| Setting | Development / staging | A school's production deployment |
 |---|---|---|
-| Setting | `VITE_START_FRESH=false` | `VITE_START_FRESH=true` and `VITE_SCHOOL_NAME="…"` |
-| Data | Sample school (Innosys Academy) | Starts empty |
-| Sign-in | Demonstration accounts | Demo accounts disabled |
+| `VITE_SCHOOL_NAME` | optional | the school's name |
+| `VITE_SETUP_CODE_HASH` | from `npm run test-accounts` | a code generated for that deployment |
+| `VITE_TEST_ACCOUNTS` | from `npm run test-accounts` | **leave empty** — no test account can sign in |
 
-```bash
-VITE_START_FRESH=true VITE_SCHOOL_NAME="St. Mary's High School" npm run build
-```
+## Developer test accounts
 
-**Setting up a real school**
-1. On the first visit, create the Innovexa platform administrator (shown only once).
-2. Super Admin → Platform Users → *School staff accounts*: create each staff member (Principal, VP, Registrar, Teachers, …). Each gets a 6-digit activation code.
-3. Staff open the portal, choose *First time here? Activate your account*, enter their email and code, and **create their own password**.
-4. Registrar → Student Registration → *Bulk import from Excel*: download the template, fill one row per student (student email, parent name, parent email, phone…), upload, check, import. Student IDs, fee accounts and student/parent logins are created; parents with several children get one account. Print the activation slips and give them out.
-5. Students and parents activate the same way and choose their own passwords. Passwords are stored only as salted PBKDF2 hashes and are never visible to the school.
+Innovexa's developers test with one **private** account per role (Platform Admin, Principal, Vice Principal,
+Academic Officer, Registrar, Finance Director, Dean, Counselor, Librarian, Teacher, Student, Parent).
 
-## Demonstration accounts
+- `npm run test-accounts` generates them with strong random passwords and writes two files that git ignores:
+  `.env.local` (password **hashes** only, read by `npm run dev` and `npm run build`) and
+  `TEST-ACCOUNTS.private.md` (the emails, passwords and setup code — keep it in the team's password manager).
+  Running it again replaces every password.
+- Test emails use the reserved `.test` domain (for example `principal@innosysedu.test`), so they can never belong
+  to a real person.
+- They are never listed or hinted at anywhere in the product.
+- For a staging site, copy the two `VITE_` values from `.env.local` into the host's environment settings.
+- A school's production build leaves `VITE_TEST_ACCOUNTS` empty, so these accounts do not exist there. Hosted
+  builds never see `.env.local`; on your own machine use `npm run build:school` for a school's build.
+- Staff test accounts appear in the staff list after their first sign-in, so the Academic Officer can give the
+  test teacher classes. To give the test student or parent records, register a student with the same emails
+  (Registrar → Student Registration).
 
-The demonstration accounts are **not listed on the login screen**. They work in every build (development and
-production) so the platform can be shown to schools. All use the password the team already has.
-Sessions persist across refreshes when "Remember me" is ticked.
+When the backend is connected, the same accounts are created in the development database only.
+
+## Setting up a school
+
+1. **Claim the deployment.** On the login page choose *Set up this school* and enter the setup code Innovexa
+   generated for that deployment, then create the platform administrator. The link disappears once done, and
+   without the code nobody can claim a new deployment.
+2. **Staff accounts.** Platform Admin → Platform Users → *School staff accounts*: create each staff member
+   (Principal, VP, Registrar, Teachers…). Each gets a 6-digit activation code.
+3. Staff choose *First time here? Activate your account* and **create their own password**.
+4. **Structure.** Academic Officer: academic year and periods, classes and sections, subjects and teacher
+   assignments, grading. Finance: fee structures and how parents pay. Vice Principal: the school day and timetable.
+5. **Students and parents.** Registrar → Student Registration → *Bulk import from Excel* (the template has headings
+   only). Student IDs, fee accounts and student/parent logins are created; print the activation slips.
+6. Students and parents activate the same way. Passwords are stored only as salted PBKDF2 hashes and are never
+   visible to the school.
+
+There is no switch-user option: each person sees only their own workspace and can sign out.
 
 ## Workspaces (sidebars)
 
@@ -97,12 +122,13 @@ so they always agree across workspaces.
 ## Code map
 
 ```
-src/store/        shared data model (types.ts), sample school (seed.ts), state + actions (store.ts), file export (files.ts)
+src/store/        data model (types.ts), empty-school defaults (defaults.ts), state + actions (store.ts), file export (files.ts)
 src/portals/      one module per workspace (principal, academic, vicePrincipal, registrar, finance, parent, dean,
                   librarian, platform, teacher, student) + shared pages (notifications, announcements, calendar)
 src/components/   app shell, login, UI kit (kit.tsx), printable report card
 src/analytics/    features, model scoring with reasons, descriptive analytics and forecasts (Insights module)
-src/pages/        retained earlier screens (counselor, student portal)
+src/pages/        student attendance calendar, counselor support notifications
+scripts/          create-test-accounts.mjs (private developer accounts)
 data-science/     model training, evaluation, fairness checks, model cards, Postgres analytics schema
 ```
 
@@ -140,10 +166,11 @@ payment-provider checkout (no card details in the app), and a real notification 
 
 - Data is stored in the browser (`localStorage`); it is per device and per browser.
 - Uploaded gradebook files are kept for the current browser session only.
-- Online card and mobile money payments run in demonstration mode until a payment provider is connected
-  (`src/services/paymentGateway.ts`). Real settlement to the school needs a merchant account (e.g. Flutterwave,
-  MTN MoMo or Orange Money merchant APIs) and a small backend that holds the keys and confirms payments by webhook.
-  Card numbers are never stored; in live mode the card fields should be the provider's secure fields.
+- Online card and mobile money payment is **switched off** until a payment provider and the backend are connected
+  (`src/services/paymentGateway.ts`); parents pay at the bank (pre-filled deposit slip) or the Finance Office, and
+  Finance records it. Nothing is ever simulated. Going live needs a merchant account (e.g. Flutterwave, MTN MoMo or
+  Orange Money merchant APIs) and a backend that holds the keys and confirms payments by webhook.
+- Attendance comes only from registers teachers take; days without a register show as "not recorded".
 - Accounts, the uploaded report-card template and book covers are stored in the browser until the backend exists,
   so they are per device. Activation codes are handed out by the school (no email/SMS provider is connected yet).
 - PDF output uses the browser's "Print / Save as PDF"; spreadsheets download as `.csv` / `.xlsx`.

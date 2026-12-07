@@ -4,7 +4,7 @@
  */
 import type { SchoolState, SchoolStudent, Task } from '@/store/types';
 import { activeStudents, feeAccount, isAutoMarked, schoolDays, studentAttendance, studentAverage } from '@/store/store';
-import { todayISO } from '@/store/seed';
+import { todayISO } from '@/store/defaults';
 import { subjectSoFar } from './features';
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -24,7 +24,8 @@ export interface AttendanceInsights {
   bySection: { grade: number; section: string; rate: number }[];
   byWeekday: { day: string; rate: number }[];
   weekly: { week: string; rate: number }[];
-  chronic: { student: SchoolStudent; absentDays: number; rate: number; lateDays: number }[];
+  chronic: { student: SchoolStudent; absentDays: number; rate: number; lateDays: number; recorded: number }[];
+  recordedDays: number;
   counts: { present: number; absent: number; late: number; excused: number };
 }
 
@@ -32,13 +33,14 @@ export interface AttendanceInsights {
 export function attendanceInsights(s: SchoolState, students = activeStudents(s), windowDays = 40): AttendanceInsights {
   const days = schoolDays(windowDays);
   const counts = { present: 0, absent: 0, late: 0, excused: 0 };
-  const perStudent = new Map<string, { att: number; absent: number; late: number }>();
+  const perStudent = new Map<string, { att: number; absent: number; late: number; rec: number }>();
   const perDay = new Map<string, { att: number; n: number }>();
   for (const st of students) {
-    const row = { att: 0, absent: 0, late: 0 };
+    const row = { att: 0, absent: 0, late: 0, rec: 0 };
     for (const d of days) {
       const m = studentAttendance(st.id, d);
-      counts[m]++;
+      if (!m) continue;   // no register taken that day: not counted either way
+      counts[m]++; row.rec++;
       const ok = m === 'present' || m === 'late';
       if (ok) row.att++; else row.absent++;
       if (m === 'late') row.late++;
@@ -46,10 +48,10 @@ export function attendanceInsights(s: SchoolState, students = activeStudents(s),
     }
     perStudent.set(st.id, row);
   }
-  const rateOf = (list: SchoolStudent[]) => { const r = list.map((x) => perStudent.get(x.id)!); const n = r.length * days.length; return n ? round1((r.reduce((a, b) => a + b.att, 0) / n) * 100) : 0; };
+  const rateOf = (list: SchoolStudent[]) => { const r = list.map((x) => perStudent.get(x.id)!); const n = r.reduce((a, b) => a + b.rec, 0); return n ? round1((r.reduce((a, b) => a + b.att, 0) / n) * 100) : 0; };
   const grades = [...new Set(students.map((x) => x.grade))].sort((a, b) => a - b);
   const byWeekday = WEEKDAYS.map((day) => {
-    const ds = days.filter((d) => WEEKDAYS[new Date(`${d}T12:00:00`).getDay() - 1] === day).map((d) => perDay.get(d)!).filter(Boolean);
+    const ds = days.filter((d) => WEEKDAYS[new Date(`${d}T12:00:00`).getDay() - 1] === day).map((d) => perDay.get(d)).filter((x): x is { att: number; n: number } => !!x);
     const n = ds.reduce((a, b) => a + b.n, 0);
     return { day, rate: n ? round1((ds.reduce((a, b) => a + b.att, 0) / n) * 100) : 0 };
   });
@@ -57,7 +59,7 @@ export function attendanceInsights(s: SchoolState, students = activeStudents(s),
   for (const d of [...days].reverse()) {
     const dt = new Date(`${d}T12:00:00`); dt.setDate(dt.getDate() - (dt.getDay() - 1));
     const k = dt.toISOString().slice(0, 10);
-    const w = weeks.get(k) ?? { att: 0, n: 0 }; const pd = perDay.get(d)!; w.att += pd.att; w.n += pd.n; weeks.set(k, w);
+    const w = weeks.get(k) ?? { att: 0, n: 0 }; const pd = perDay.get(d); if (pd) { w.att += pd.att; w.n += pd.n; } weeks.set(k, w);
   }
   return {
     days: days.length,
@@ -65,11 +67,13 @@ export function attendanceInsights(s: SchoolState, students = activeStudents(s),
     byGrade: grades.map((grade) => { const l = students.filter((x) => x.grade === grade); return { grade, rate: rateOf(l), students: l.length }; }),
     bySection: grades.flatMap((grade) => [...new Set(students.filter((x) => x.grade === grade).map((x) => x.section))].sort().map((section) => ({ grade, section, rate: rateOf(students.filter((x) => x.grade === grade && x.section === section)) }))),
     byWeekday,
-    weekly: [...weeks.entries()].map(([week, w]) => ({ week, rate: round1((w.att / Math.max(1, w.n)) * 100) })),
+    weekly: [...weeks.entries()].filter(([, w]) => w.n > 0).map(([week, w]) => ({ week, rate: round1((w.att / w.n) * 100) })),
+    // Chronic absence needs enough recorded days to mean anything (at least 5).
     chronic: students
-      .map((student) => { const r = perStudent.get(student.id)!; return { student, absentDays: r.absent, lateDays: r.late, rate: round1((r.att / days.length) * 100) }; })
-      .filter((x) => x.absentDays / days.length >= 0.1)
+      .map((student) => { const r = perStudent.get(student.id)!; return { student, absentDays: r.absent, lateDays: r.late, recorded: r.rec, rate: r.rec ? round1((r.att / r.rec) * 100) : 0 }; })
+      .filter((x) => x.recorded >= 5 && x.absentDays / x.recorded >= 0.1)
       .sort((a, b) => b.absentDays - a.absentDays),
+    recordedDays: [...perDay.keys()].length,
     counts,
   };
 }
@@ -179,7 +183,7 @@ export function feeInsights(s: SchoolState, today = todayISO()) {
     net, paid, outstanding: Math.max(0, net - paid), collectionRate: net ? round1((paid / net) * 100) : 0,
     buckets, forecast,
     monthly: months.map((m) => ({ month: m, amount: s.payments.filter((p) => p.date.startsWith(m)).reduce((a, p) => a + p.amount, 0) })),
-    byMethod: [...new Set(s.payments.map((p) => p.method.replace(' (demo)', '')))].map((method) => ({ method, amount: s.payments.filter((p) => p.method.replace(' (demo)', '') === method).reduce((a, p) => a + p.amount, 0) })).sort((a, b) => b.amount - a.amount),
+    byMethod: [...new Set(s.payments.map((p) => p.method))].map((method) => ({ method, amount: s.payments.filter((p) => p.method === method).reduce((a, p) => a + p.amount, 0) })).sort((a, b) => b.amount - a.amount),
     byGrade: [...new Set(accounts.map((x) => x.st.grade))].sort((a, b) => a - b).map((grade) => {
       const l = accounts.filter((x) => x.st.grade === grade); const n = l.reduce((a, x) => a + Math.max(0, x.acc.charged - x.acc.concessions), 0);
       return { grade, rate: n ? round1((l.reduce((a, x) => a + x.acc.paid, 0) / n) * 100) : 0 };

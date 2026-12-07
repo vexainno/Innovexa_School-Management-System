@@ -8,6 +8,7 @@ import { esc, printHtml } from '@/store/files';
 import { Card, Dialog, Field, Header, Meter, Notice, Pill, Stat, Table, Tabs, catTone } from '@/components/kit';
 import { SectionTimetable } from './academic';
 import { OnlinePayment } from './parentPay';
+import { paymentGateway } from '@/services/paymentGateway';
 import { AttendanceHistory } from './common';
 import { printReceipt } from './finance';
 import { ReleasedReportCard } from './student';
@@ -243,7 +244,7 @@ export function FeesAndPayment() {
         <Stat label="Outstanding balance" value={money(a.balance)} tone={a.balance ? 'error' : 'success'} />
         {a.overdueSince ? <Stat label="Payment overdue" value={<span className="text-base">Since {fmtDate(a.overdueSince)}</span>} sub={`Next deadline ${fmtDate(a.nextDue)}`} tone="error" /> : <Stat label="Next deadline" value={<span className="text-base">{a.balance ? fmtDate(a.nextDue) : 'None — fully paid'}</span>} tone="warning" />}
       </div>
-      <Tabs tabs={[{ id: 'statement', label: 'Statement' }, { id: 'card', label: 'Pay online (card or mobile money)' }, { id: 'bank', label: 'Pay at the bank' }]} value={mode} onChange={(m) => { setMode(m); setStage(m === 'card' && a.balance > 0 ? 'done' : 'form'); }} />
+      <Tabs tabs={[{ id: 'statement', label: 'Statement' }, ...(paymentGateway.live ? [{ id: 'card' as const, label: 'Pay online (card or mobile money)' }] : []), { id: 'bank', label: 'Pay at the bank or school' }]} value={mode} onChange={(m) => { setMode(m); setStage(m === 'card' && a.balance > 0 ? 'done' : 'form'); }} />
       {mode === 'statement' && (
         <div className="grid lg:grid-cols-2 gap-6">
           <Card title="Fees charged"><Table head={['Item', 'Amount']}>{a.structure?.items.map((i) => <tr key={i.name}><td>{i.name}</td><td>{money(i.amount)}</td></tr>)}<tr className="font-semibold"><td>Total</td><td>{money(a.charged)}</td></tr></Table></Card>

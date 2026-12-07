@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "vitest run",
     "ds:train": "cd data-science && python3 train.py",
-    "ds:test": "cd data-science && python3 -m pytest -q"
+    "ds:test": "cd data-science && python3 -m pytest -q",
+    "test-accounts": "node scripts/create-test-accounts.mjs",
+    "build:school": "VITE_TEST_ACCOUNTS= vite build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
